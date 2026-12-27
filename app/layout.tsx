@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "Organize suas contas, prompts e referências.",
   applicationName: "Contas e Prompts",
   appleWebApp: { capable: true, title: "Contas", statusBarStyle: "black-translucent" },
-  icons: { icon: "/brand-favicon.png", apple: "/brand-favicon.png" },
+  icons: { icon: "/brand-logo.png", apple: "/brand-logo.png" },
   formatDetection: { telephone: false },
   generator: "v0.app",
 }
