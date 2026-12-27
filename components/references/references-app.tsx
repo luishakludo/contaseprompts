@@ -34,15 +34,22 @@ async function shrinkImage(dataUrl: string, size = 160): Promise<string> {
   })
 }
 
-async function fetchAvatar(url: string): Promise<string | null> {
+async function fetchAvatarOnce(url: string): Promise<string | null> {
   try {
-    const response = await fetch(`/api/profile?url=${encodeURIComponent(url)}`)
+    const response = await fetch(`/api/profile?url=${encodeURIComponent(url)}`, { cache: "no-store" })
     if (!response.ok) return null
     const data = (await response.json()) as { avatar: string | null }
     return data.avatar ? await shrinkImage(data.avatar) : null
   } catch {
     return null
   }
+}
+
+async function fetchAvatar(url: string): Promise<string | null> {
+  const first = await fetchAvatarOnce(url)
+  if (first) return first
+  await new Promise((resolve) => setTimeout(resolve, 1500))
+  return fetchAvatarOnce(url)
 }
 
 export function ReferencesApp() {
