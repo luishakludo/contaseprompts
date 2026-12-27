@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useRef, useState } from "react"
-import { ArrowLeft, ExternalLink, Facebook, Folder, Github, Instagram, Link2, Loader2, Music2, Pencil, Plus, RefreshCw, Search, Trash2, Twitch, Twitter, X, Youtube } from "lucide-react"
+import { ArrowLeft, Facebook, Folder, Github, Instagram, Link2, Loader2, Music2, Pencil, Plus, RefreshCw, Search, Trash2, Twitch, Twitter, X, Youtube } from "lucide-react"
 import { useStore } from "@/lib/store"
 import { extractLinks, parseReferenceUrl, platformLabel, type Platform } from "@/lib/references"
 import type { Reference } from "@/lib/types"
@@ -132,34 +132,34 @@ export function ReferencesApp() {
   }
 
   const saveLabel = saveState === "error" ? "Erro ao salvar" : saveState === "saving" ? "Salvando..." : saveState === "saved" ? "Salvo" : ""
-  const saveTone = saveState === "error" ? "text-[#fb7185]" : saveState === "saving" ? "text-[#fbbf24]" : saveState === "saved" ? "text-[#4ade80]" : "text-[#666]"
+  const saveTone = saveState === "error" ? "text-[#f0909c]" : saveState === "saving" ? "text-[#e8c27a]" : saveState === "saved" ? "text-[#8fd1a4]" : "text-[#6b6a66]"
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-20 pt-8 sm:px-8">
-      <header className="mb-7 flex items-center justify-between gap-4">
+    <div className="clay-theme mx-auto w-full max-w-6xl px-4 pb-20 pt-6 sm:px-8">
+      <header className="mb-6 flex items-center justify-between gap-4">
         {activeCategory ? (
           <div className="flex min-w-0 items-center gap-3">
-            <button onClick={() => { setActiveId(null); setQuery("") }} aria-label="Voltar para as categorias" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#242424] bg-[#111] text-[#aaa] transition hover:border-[#444] hover:text-white"><ArrowLeft className="h-4 w-4" /></button>
+            <button onClick={() => { setActiveId(null); setQuery("") }} aria-label="Voltar para as categorias" className="clay-chip flex h-11 w-11 shrink-0 items-center justify-center text-[#b8b6b0] hover:text-white"><ArrowLeft className="h-4 w-4" /></button>
             <div className="min-w-0">
-              <h1 className="truncate text-2xl font-extrabold tracking-tight text-white sm:text-3xl">{activeCategory.name}</h1>
-              <p className="mt-1 text-sm text-[#777]">{categoryReferences.length} {categoryReferences.length === 1 ? "referência" : "referências"}</p>
+              <h1 className="truncate text-2xl font-bold tracking-tight text-white sm:text-[1.75rem]">{activeCategory.name}</h1>
+              <p className="mt-1 text-sm text-[#8d8b86]">{categoryReferences.length} {categoryReferences.length === 1 ? "referência" : "referências"}</p>
             </div>
           </div>
         ) : (
           <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">Referências</h1>
-            <p className="mt-1 text-sm text-[#777]">Perfis que te inspiram, separados por categoria.</p>
+            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-[1.75rem]">Referências</h1>
+            <p className="mt-1 text-sm text-[#8d8b86]">Perfis que te inspiram, separados por categoria.</p>
           </div>
         )}
         <div className="flex shrink-0 items-center gap-3">
           <span className={`text-[11px] font-bold ${saveTone}`}>{saveLabel}</span>
           {activeCategory ? (
-            <div className="flex items-center gap-1">
-              <button onClick={() => setCategoryDialog({ id: activeCategory.id, name: activeCategory.name })} aria-label="Renomear categoria" className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#242424] bg-[#111] text-[#aaa] transition hover:border-[#444] hover:text-white"><Pencil className="h-4 w-4" /></button>
-              <button onClick={() => removeCategory(activeCategory.id, activeCategory.name)} aria-label="Excluir categoria" className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#242424] bg-[#111] text-[#aaa] transition hover:border-[#702735] hover:bg-[#2a151b] hover:text-[#fb7185]"><Trash2 className="h-4 w-4" /></button>
+            <div className="flex items-center gap-2">
+              <button onClick={() => setCategoryDialog({ id: activeCategory.id, name: activeCategory.name })} aria-label="Renomear categoria" className="clay-chip flex h-11 w-11 items-center justify-center text-[#b8b6b0] hover:text-white"><Pencil className="h-4 w-4" /></button>
+              <button onClick={() => removeCategory(activeCategory.id, activeCategory.name)} aria-label="Excluir categoria" className="clay-chip flex h-11 w-11 items-center justify-center text-[#b8b6b0] hover:text-[#f0909c]"><Trash2 className="h-4 w-4" /></button>
             </div>
           ) : (
-            <button onClick={() => setCategoryDialog({ id: null, name: "" })} aria-label="Nova categoria" className="flex h-10 items-center gap-2 rounded-lg bg-white px-3 text-sm font-bold text-black transition hover:bg-[#d9d9d9]">
+            <button onClick={() => setCategoryDialog({ id: null, name: "" })} aria-label="Nova categoria" className="clay-primary flex h-11 items-center gap-2 px-4 text-sm font-bold">
               <Plus className="h-4 w-4" />
               <span className="hidden sm:inline">Categoria</span>
             </button>
@@ -168,9 +168,9 @@ export function ReferencesApp() {
       </header>
 
       {!hydrated ? (
-        <div className="rounded-2xl border border-dashed border-[#303030] px-6 py-16 text-center text-sm text-[#666]">Carregando...</div>
+        <div className="clay-inset px-6 py-14 text-center text-sm text-[#8d8b86]">Carregando...</div>
       ) : !activeCategory ? (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {referenceCategories.map((category) => (
             <CategoryBlock
               key={category.id}
@@ -182,38 +182,38 @@ export function ReferencesApp() {
             />
           ))}
           <li>
-            <button onClick={() => setCategoryDialog({ id: null, name: "" })} className="flex h-full min-h-56 w-full flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[#303030] bg-transparent p-6 text-[#666] transition hover:border-[#666] hover:text-white">
-              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#151515]"><Plus className="h-5 w-5" /></span>
+            <button onClick={() => setCategoryDialog({ id: null, name: "" })} className="clay-inset flex h-full min-h-44 w-full flex-col items-center justify-center gap-2 p-5 text-[#8d8b86] transition hover:text-white">
+              <span className="clay-chip flex h-11 w-11 items-center justify-center"><Plus className="h-5 w-5" /></span>
               <span className="text-sm font-bold">Nova categoria</span>
             </button>
           </li>
         </ul>
       ) : (
-        <div className="space-y-5">
-          <section className="rounded-2xl border border-[#242424] bg-[#111] p-4">
-            <label htmlFor="links" className="mb-3 block text-xs font-bold uppercase tracking-wider text-[#888]">Colar links de perfis</label>
+        <div className="space-y-4">
+          <section className="clay p-4 sm:p-5">
+            <label htmlFor="links" className="mb-3 block text-xs font-semibold uppercase tracking-wider text-[#a19f99]">Colar links de perfis</label>
             <textarea
               id="links"
               value={linksText}
               onChange={(event) => { setLinksText(event.target.value); setFeedback("") }}
               placeholder={"Cole um ou vários links, um por linha\nhttps://instagram.com/usuario"}
               rows={3}
-              className="w-full resize-y rounded-xl border border-[#292929] bg-[#151515] px-3 py-3 text-sm text-white outline-none placeholder:text-[#555] focus:border-[#555]"
+              className="w-full resize-y px-4 py-3 text-sm text-white outline-none placeholder:text-[#6b6a66]"
             />
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-[#777]" aria-live="polite">{feedback || "Instagram, TikTok, X, YouTube, Threads e mais. A foto e o @ são puxados do link."}</p>
-              <button onClick={handleAddLinks} disabled={!linksText.trim()} className="rounded-xl bg-white px-4 py-2.5 text-sm font-extrabold text-black transition hover:bg-[#d9d9d9] disabled:cursor-not-allowed disabled:opacity-40">Adicionar</button>
+              <p className="text-xs text-[#8d8b86]" aria-live="polite">{feedback || "Instagram, TikTok, X, YouTube, Threads e mais. A foto e o @ são puxados do link."}</p>
+              <button onClick={handleAddLinks} disabled={!linksText.trim()} className="clay-primary px-5 py-2.5 text-sm font-bold">Adicionar</button>
             </div>
           </section>
 
           {categoryReferences.length > 0 && (
             <div className="flex flex-wrap items-center gap-3">
-              <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-[#242424] bg-[#111] px-4 py-3">
+              <div className="clay-inset flex min-w-0 flex-1 items-center gap-3 px-4 py-3">
                 <Search className="h-4 w-4 text-[#686868]" />
-                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por @..." aria-label="Buscar referências" className="w-full bg-transparent text-sm text-white outline-none placeholder:text-[#555]" />
+                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por @..." aria-label="Buscar referências" className="w-full bg-transparent text-sm text-white outline-none placeholder:text-[#6b6a66]" />
               </div>
               {missingAvatars.length > 0 && (
-                <button onClick={() => loadAvatars(missingAvatars)} className="flex items-center gap-2 rounded-xl border border-[#242424] bg-[#111] px-3 py-3 text-xs font-bold text-[#aaa] transition hover:border-[#444] hover:text-white">
+                <button onClick={() => loadAvatars(missingAvatars)} className="clay-chip flex items-center gap-2 px-4 py-3 text-xs font-semibold text-[#b8b6b0] hover:text-white">
                   <RefreshCw className="h-3.5 w-3.5" />Buscar {missingAvatars.length} foto{missingAvatars.length > 1 ? "s" : ""} faltante{missingAvatars.length > 1 ? "s" : ""}
                 </button>
               )}
@@ -221,11 +221,11 @@ export function ReferencesApp() {
           )}
 
           {categoryReferences.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#303030] px-6 py-16 text-center text-sm text-[#666]">Nenhuma referência aqui ainda. Cole os links acima.</div>
+            <div className="clay-inset px-6 py-12 text-center text-sm text-[#8d8b86]">Nenhuma referência aqui ainda. Cole os links acima.</div>
           ) : visibleReferences.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#303030] px-6 py-12 text-center text-sm text-[#666]">Nada encontrado para essa busca.</div>
+            <div className="clay-inset px-6 py-10 text-center text-sm text-[#8d8b86]">Nada encontrado para essa busca.</div>
           ) : (
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {visibleReferences.map((item) => (
                 <ReferenceButton key={item.id} item={item} loading={loadingIds.has(item.id)} onDelete={() => deleteReference(item.id)} />
               ))}
@@ -235,15 +235,15 @@ export function ReferencesApp() {
       )}
 
       {categoryDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label={categoryDialog.id ? "Renomear categoria" : "Nova categoria"}>
-          <div className="w-full max-w-sm rounded-2xl border border-[#292929] bg-[#111] p-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={categoryDialog.id ? "Renomear categoria" : "Nova categoria"}>
+          <div className="clay w-full max-w-sm p-5">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-extrabold text-white">{categoryDialog.id ? "Renomear categoria" : "Nova categoria"}</h2>
-              <button onClick={() => setCategoryDialog(null)} aria-label="Fechar" className="rounded-lg p-1.5 text-[#777] hover:bg-[#202020] hover:text-white"><X className="h-4 w-4" /></button>
+              <h2 className="font-bold text-white">{categoryDialog.id ? "Renomear categoria" : "Nova categoria"}</h2>
+              <button onClick={() => setCategoryDialog(null)} aria-label="Fechar" className="clay-chip p-2 text-[#b8b6b0] hover:text-white"><X className="h-4 w-4" /></button>
             </div>
             <form onSubmit={(event) => { event.preventDefault(); submitCategory() }} className="space-y-4">
-              <input autoFocus value={categoryDialog.name} onChange={(event) => setCategoryDialog({ ...categoryDialog, name: event.target.value })} placeholder="Ex.: Referências da minha conta" aria-label="Nome da categoria" className="w-full rounded-xl border border-[#292929] bg-[#151515] px-3 py-3 text-sm text-white outline-none placeholder:text-[#555] focus:border-[#555]" />
-              <button type="submit" disabled={!categoryDialog.name.trim()} className="w-full rounded-xl bg-white px-4 py-3 text-sm font-extrabold text-black transition hover:bg-[#d9d9d9] disabled:cursor-not-allowed disabled:opacity-40">{categoryDialog.id ? "Salvar" : "Criar categoria"}</button>
+              <input autoFocus value={categoryDialog.name} onChange={(event) => setCategoryDialog({ ...categoryDialog, name: event.target.value })} placeholder="Ex.: Referências da minha conta" aria-label="Nome da categoria" className="w-full px-4 py-3 text-sm text-white outline-none placeholder:text-[#6b6a66]" />
+              <button type="submit" disabled={!categoryDialog.name.trim()} className="clay-primary w-full px-4 py-3 text-sm font-bold">{categoryDialog.id ? "Salvar" : "Criar categoria"}</button>
             </form>
           </div>
         </div>
@@ -256,29 +256,29 @@ function CategoryBlock({ name, items, onOpen, onRename, onDelete }: { name: stri
   const previews = items.slice(0, 4)
   return (
     <li className="group relative">
-      <button onClick={onOpen} aria-label={`Abrir categoria ${name}`} className="flex h-full min-h-56 w-full flex-col overflow-hidden rounded-2xl border border-[#252525] bg-[#111] text-left transition hover:-translate-y-0.5 hover:border-[#555]">
-        <span className="grid h-32 w-full grid-cols-4 gap-px bg-[#1a1a1a]">
+      <button onClick={onOpen} aria-label={`Abrir categoria ${name}`} className="clay clay-hover flex h-full w-full flex-col gap-4 p-4 text-left">
+        <span className="clay-inset grid h-20 w-full grid-cols-4 gap-2 p-2">
           {previews.length === 0 ? (
-            <span className="col-span-4 flex items-center justify-center bg-[#151515] text-[#444]"><Folder className="h-8 w-8" /></span>
+            <span className="col-span-4 flex items-center justify-center text-[#5a5955]"><Folder className="h-7 w-7" /></span>
           ) : (
             Array.from({ length: 4 }).map((_, index) => {
               const item = previews[index]
               return (
-                <span key={index} className="flex items-center justify-center overflow-hidden bg-[#181818] text-lg font-extrabold text-[#555]">
+                <span key={index} className={`flex items-center justify-center overflow-hidden rounded-2xl text-base font-bold text-[#8d8b86] ${item ? "bg-[#2b2b33] shadow-[0_3px_6px_-2px_rgba(0,0,0,0.5)]" : ""}`}>
                   {item?.avatar ? <img src={item.avatar || "/placeholder.svg"} alt="" className="h-full w-full object-cover" /> : item ? item.handle.slice(0, 1).toUpperCase() : null}
                 </span>
               )
             })
           )}
         </span>
-        <span className="flex flex-1 flex-col justify-end gap-1 p-4">
-          <span className="line-clamp-2 text-lg font-extrabold leading-tight text-white">{name}</span>
-          <span className="text-xs font-bold uppercase tracking-wider text-[#777]">{items.length} {items.length === 1 ? "perfil" : "perfis"}</span>
+        <span className="flex flex-col gap-1 px-1 pb-1">
+          <span className="line-clamp-2 text-lg font-bold leading-tight text-white">{name}</span>
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#8d8b86]">{items.length} {items.length === 1 ? "perfil" : "perfis"}</span>
         </span>
       </button>
-      <div className="absolute right-2 top-2 flex gap-1 opacity-0 transition focus-within:opacity-100 group-hover:opacity-100">
-        <button onClick={onRename} aria-label={`Renomear ${name}`} className="rounded-lg bg-black/70 p-2 text-[#bbb] transition hover:bg-black hover:text-white"><Pencil className="h-3.5 w-3.5" /></button>
-        <button onClick={onDelete} aria-label={`Excluir ${name}`} className="rounded-lg bg-black/70 p-2 text-[#bbb] transition hover:bg-[#2a151b] hover:text-[#fb7185]"><Trash2 className="h-3.5 w-3.5" /></button>
+      <div className="absolute right-3 top-3 flex gap-1.5 opacity-0 transition focus-within:opacity-100 group-hover:opacity-100">
+        <button onClick={onRename} aria-label={`Renomear ${name}`} className="clay-chip p-2 text-[#b8b6b0] hover:text-white"><Pencil className="h-3.5 w-3.5" /></button>
+        <button onClick={onDelete} aria-label={`Excluir ${name}`} className="clay-chip p-2 text-[#b8b6b0] hover:text-[#f0909c]"><Trash2 className="h-3.5 w-3.5" /></button>
       </div>
     </li>
   )
@@ -289,19 +289,18 @@ function ReferenceButton({ item, loading, onDelete }: { item: Reference; loading
   const Icon = platformIcon[platform] ?? Link2
   return (
     <li className="group relative">
-      <a href={item.url} target="_blank" rel="noopener noreferrer" className="flex h-full flex-col items-center gap-3 rounded-2xl border border-[#252525] bg-[#111] px-3 pb-4 pt-5 text-center transition hover:-translate-y-0.5 hover:border-[#555]">
-        <span className="relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl bg-[#252525] text-2xl font-extrabold text-white ring-1 ring-[#363636]">
+      <a href={item.url} target="_blank" rel="noopener noreferrer" className="clay clay-hover flex h-full flex-col items-center gap-3 px-3 pb-4 pt-4 text-center">
+        <span className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-[#33333c] text-2xl font-bold text-white shadow-[0_6px_12px_-4px_rgba(0,0,0,0.6),inset_0_0_0_3px_rgba(255,255,255,0.06)]">
           {item.avatar ? <img src={item.avatar || "/placeholder.svg"} alt="" className="h-full w-full object-cover" /> : item.handle.slice(0, 1).toUpperCase()}
-          {loading && <span className="absolute inset-0 flex items-center justify-center bg-black/60"><Loader2 className="h-5 w-5 animate-spin text-white" /></span>}
+          {loading && <span className="absolute inset-0 flex items-center justify-center bg-black/55"><Loader2 className="h-5 w-5 animate-spin text-white" /></span>}
         </span>
         <span className="w-full min-w-0">
-          <span className="block truncate text-sm font-extrabold text-white">{platform === "outro" ? item.handle : `@${item.handle}`}</span>
-          <span className="mt-1 flex items-center justify-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#777]"><Icon className="h-3 w-3" />{platformLabel[platform] ?? "Link"}</span>
+          <span className="block truncate text-sm font-bold text-white">{platform === "outro" ? item.handle : `@${item.handle}`}</span>
+          <span className="clay-inset mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#a19f99]" style={{ borderRadius: 9999 }}><Icon className="h-3 w-3" />{platformLabel[platform] ?? "Link"}</span>
         </span>
-        <ExternalLink className="absolute left-3 top-3 h-3.5 w-3.5 text-[#555] opacity-0 transition group-hover:opacity-100" aria-hidden="true" />
         <span className="sr-only">Abrir perfil em nova aba</span>
       </a>
-      <button onClick={onDelete} aria-label={`Remover ${item.handle}`} className="absolute right-2 top-2 rounded-lg bg-black/60 p-1.5 text-[#888] opacity-0 transition hover:bg-[#2a151b] hover:text-[#fb7185] focus:opacity-100 group-hover:opacity-100"><Trash2 className="h-3.5 w-3.5" /></button>
+      <button onClick={onDelete} aria-label={`Remover ${item.handle}`} className="clay-chip absolute right-2 top-2 p-1.5 text-[#b8b6b0] opacity-0 transition hover:text-[#f0909c] focus:opacity-100 group-hover:opacity-100"><Trash2 className="h-3.5 w-3.5" /></button>
     </li>
   )
 }

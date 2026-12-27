@@ -124,6 +124,103 @@
   }
 }
 
+/* Claymorphism suave, usado em Referências e Prompts */
+body:has(.clay-theme) {
+  background-color: #16161b;
+}
+.clay-theme {
+  color-scheme: dark;
+}
+.clay-theme .text-white {
+  color: #ecebe6;
+}
+.clay {
+  background: linear-gradient(150deg, #2a2a33 0%, #212128 100%);
+  border-radius: 1.5rem;
+  box-shadow:
+    0 10px 22px -10px rgba(0, 0, 0, 0.5),
+    inset 2px 2px 3px rgba(255, 255, 255, 0.07),
+    inset -3px -4px 8px rgba(0, 0, 0, 0.26);
+}
+.clay-hover {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.clay-hover:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    0 16px 28px -12px rgba(0, 0, 0, 0.55),
+    inset 2px 2px 3px rgba(255, 255, 255, 0.09),
+    inset -3px -4px 8px rgba(0, 0, 0, 0.26);
+}
+.clay-hover:active {
+  transform: translateY(0) scale(0.99);
+}
+.clay-inset,
+.clay-theme textarea,
+.clay-theme input:not(.bg-transparent):not([type="checkbox"]):not([type="file"]) {
+  background: #1a1a20;
+  border: 0;
+  border-radius: 1.1rem;
+  box-shadow:
+    inset 3px 3px 7px rgba(0, 0, 0, 0.45),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.045);
+}
+.clay-theme textarea:focus,
+.clay-theme input:not(.bg-transparent):focus {
+  box-shadow:
+    inset 3px 3px 7px rgba(0, 0, 0, 0.45),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.045),
+    0 0 0 2px rgba(240, 200, 160, 0.45);
+}
+.clay-chip {
+  background: linear-gradient(150deg, #32323c, #26262d);
+  border-radius: 9999px;
+  box-shadow:
+    0 4px 10px -4px rgba(0, 0, 0, 0.5),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.09),
+    inset -1px -2px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+.clay-chip:hover {
+  transform: translateY(-1px);
+}
+.clay-chip:active {
+  transform: scale(0.96);
+}
+.clay-primary {
+  background: linear-gradient(150deg, #f6f0e5, #e2dac9);
+  color: #1c1b1f;
+  border-radius: 9999px;
+  box-shadow:
+    0 6px 14px -5px rgba(0, 0, 0, 0.55),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.85),
+    inset -2px -3px 5px rgba(120, 100, 70, 0.25);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.clay-primary:hover:not(:disabled) {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+}
+.clay-primary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.clay-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .clay-hover,
+  .clay-chip,
+  .clay-primary {
+    transition: none;
+  }
+  .clay-hover:hover,
+  .clay-chip:hover,
+  .clay-primary:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
 /* Adding marquee animation for infinite scrolling logo stripe */
 @keyframes marquee {
   0% {
