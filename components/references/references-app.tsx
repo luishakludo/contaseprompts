@@ -49,9 +49,9 @@ export function ReferencesApp() {
   const runningRef = useRef(0)
 
   const activeCategory = referenceCategories.find((category) => category.id === activeId) ?? null
-  const visibleCategories = referenceCategories
-    .filter((category) => Boolean(category.archived) === (categoryView === "arquivadas"))
-    .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)))
+  const visibleCategories = referenceCategories.filter((category) => Boolean(category.archived) === (categoryView === "arquivadas"))
+  const pinnedCategories = visibleCategories.filter((category) => Boolean(category.pinned))
+  const otherCategories = visibleCategories.filter((category) => !category.pinned)
   const categoryReferences = useMemo(() => (activeCategory ? references.filter((item) => item.categoryId === activeCategory.id) : []), [references, activeCategory])
   const visibleReferences = categoryReferences.filter((item) => `${item.handle} ${item.platform}`.toLowerCase().includes(query.toLowerCase()))
   const missingAvatars = categoryReferences.filter((item) => !item.avatar && item.platform !== "outro" && !loadingIds.has(item.id))
@@ -127,6 +127,21 @@ export function ReferencesApp() {
     setLinksOpen(false)
   }
 
+  const renderCategory = (category: (typeof referenceCategories)[number]) => (
+    <CategoryBlock
+      key={category.id}
+      name={category.name}
+      items={references.filter((item) => item.categoryId === category.id)}
+      pinned={Boolean(category.pinned)}
+      archived={Boolean(category.archived)}
+      onOpen={() => openCategory(category.id)}
+      onRename={() => setCategoryDialog({ id: category.id, name: category.name })}
+      onDelete={() => removeCategory(category.id, category.name)}
+      onPin={() => updateReferenceCategory(category.id, { pinned: !category.pinned })}
+      onArchive={() => updateReferenceCategory(category.id, { archived: !category.archived })}
+    />
+  )
+
   const saveLabel = saveState === "error" ? "Erro ao salvar" : saveState === "saving" ? "Salvando..." : saveState === "saved" ? "Salvo" : ""
   const saveTone = saveState === "error" ? "text-[#ff8a99]" : saveState === "saving" ? "text-[#ffd36b]" : saveState === "saved" ? "text-[#6ee7a0]" : "text-[#6b6a66]"
 
@@ -178,21 +193,15 @@ export function ReferencesApp() {
               </button>
             ))}
           </div>
+          {pinnedCategories.length > 0 && (
+            <section aria-labelledby="categorias-fixadas" className="space-y-3">
+              <h2 id="categorias-fixadas" className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#8d8b86]"><Pin className="h-3 w-3 fill-current text-[#f2c9a0]" />Fixadas</h2>
+              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{pinnedCategories.map(renderCategory)}</ul>
+            </section>
+          )}
+          {pinnedCategories.length > 0 && <h2 className="pt-2 text-[11px] font-bold uppercase tracking-wider text-[#8d8b86]">Outras</h2>}
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {visibleCategories.map((category) => (
-              <CategoryBlock
-                key={category.id}
-                name={category.name}
-                items={references.filter((item) => item.categoryId === category.id)}
-                pinned={Boolean(category.pinned)}
-                archived={Boolean(category.archived)}
-                onOpen={() => openCategory(category.id)}
-                onRename={() => setCategoryDialog({ id: category.id, name: category.name })}
-                onDelete={() => removeCategory(category.id, category.name)}
-                onPin={() => updateReferenceCategory(category.id, { pinned: !category.pinned })}
-                onArchive={() => updateReferenceCategory(category.id, { archived: !category.archived })}
-              />
-            ))}
+            {otherCategories.map(renderCategory)}
             {categoryView === "ativas" && (
               <li>
                 <button onClick={() => setCategoryDialog({ id: null, name: "" })} className="clay-inset flex h-full min-h-44 w-full flex-col items-center justify-center gap-2 p-5 text-[#8d8b86] transition hover:text-white">
