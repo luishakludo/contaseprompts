@@ -22,6 +22,7 @@ interface StoreContextValue extends StoreData {
   deletePrompt: (id: string) => void
   addReferenceCategory: (name: string) => string
   renameReferenceCategory: (id: string, name: string) => void
+  updateReferenceCategory: (id: string, patch: Partial<Pick<ReferenceCategory, "archived" | "pinned">>) => void
   deleteReferenceCategory: (id: string) => void
   addReferences: (categoryId: string, items: Array<Pick<Reference, "url" | "platform" | "handle">>) => Reference[]
   updateReference: (id: string, patch: Partial<Pick<Reference, "avatar" | "handle">>) => void
@@ -127,6 +128,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return id
   }, [])
   const renameReferenceCategory = useCallback((id: string, name: string) => { markDirty(); setReferenceCategories((items) => items.map((item) => item.id === id ? { ...item, name: name.trim() } : item)) }, [])
+  const updateReferenceCategory = useCallback((id: string, patch: Partial<Pick<ReferenceCategory, "archived" | "pinned">>) => { markDirty(); setReferenceCategories((items) => items.map((item) => item.id === id ? { ...item, ...patch } : item)) }, [])
   const deleteReferenceCategory = useCallback((id: string) => {
     markDirty()
     setReferenceCategories((items) => items.filter((item) => item.id !== id))
@@ -142,7 +144,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const updateReference = useCallback((id: string, patch: Partial<Pick<Reference, "avatar" | "handle">>) => { markDirty(); setReferences((items) => items.map((item) => item.id === id ? { ...item, ...patch } : item)) }, [])
   const deleteReference = useCallback((id: string) => { markDirty(); setReferences((items) => items.filter((item) => item.id !== id)) }, [])
 
-  return <StoreContext.Provider value={{ accounts, prompts, referenceCategories, references, hydrated, saveState, addAccount, updateAccount, deleteAccount, addPrompt, updatePrompt, deletePrompt, addReferenceCategory, renameReferenceCategory, deleteReferenceCategory, addReferences, updateReference, deleteReference }}>{children}</StoreContext.Provider>
+  return <StoreContext.Provider value={{ accounts, prompts, referenceCategories, references, hydrated, saveState, addAccount, updateAccount, deleteAccount, addPrompt, updatePrompt, deletePrompt, addReferenceCategory, renameReferenceCategory, updateReferenceCategory, deleteReferenceCategory, addReferences, updateReference, deleteReference }}>{children}</StoreContext.Provider>
 }
 
 export function useStore() {

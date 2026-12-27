@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useRef, useState } from "react"
-import { ArrowLeft, Facebook, Folder, Github, Instagram, Link2, Loader2, Music2, Pencil, Plus, RefreshCw, Search, Trash2, Twitch, Twitter, X, Youtube } from "lucide-react"
+import { Archive, ArchiveRestore, ArrowLeft, Facebook, Folder, Github, Instagram, Link2, Loader2, Music2, Pencil, Pin, PinOff, Plus, RefreshCw, Search, Trash2, Twitch, Twitter, X, Youtube } from "lucide-react"
 import { useStore } from "@/lib/store"
 import { extractLinks, parseReferenceUrl, platformLabel, type Platform } from "@/lib/references"
 import type { Reference } from "@/lib/types"
@@ -46,8 +46,9 @@ async function fetchAvatar(url: string): Promise<string | null> {
 }
 
 export function ReferencesApp() {
-  const { referenceCategories, references, saveState, hydrated, addReferenceCategory, renameReferenceCategory, deleteReferenceCategory, addReferences, updateReference, deleteReference } = useStore()
+  const { referenceCategories, references, saveState, hydrated, addReferenceCategory, renameReferenceCategory, updateReferenceCategory, deleteReferenceCategory, addReferences, updateReference, deleteReference } = useStore()
   const [activeId, setActiveId] = useState<string | null>(null)
+  const [categoryView, setCategoryView] = useState<"ativas" | "arquivadas">("ativas")
   const [query, setQuery] = useState("")
   const [linksText, setLinksText] = useState("")
   const [feedback, setFeedback] = useState("")
@@ -58,6 +59,9 @@ export function ReferencesApp() {
   const runningRef = useRef(0)
 
   const activeCategory = referenceCategories.find((category) => category.id === activeId) ?? null
+  const visibleCategories = referenceCategories
+    .filter((category) => Boolean(category.archived) === (categoryView === "arquivadas"))
+    .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)))
   const categoryReferences = useMemo(() => (activeCategory ? references.filter((item) => item.categoryId === activeCategory.id) : []), [references, activeCategory])
   const visibleReferences = categoryReferences.filter((item) => `${item.handle} ${item.platform}`.toLowerCase().includes(query.toLowerCase()))
   const missingAvatars = categoryReferences.filter((item) => !item.avatar && item.platform !== "outro" && !loadingIds.has(item.id))
@@ -175,24 +179,41 @@ export function ReferencesApp() {
       {!hydrated ? (
         <div className="clay-inset px-6 py-14 text-center text-sm text-[#8d8b86]">Carregando...</div>
       ) : !activeCategory ? (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {referenceCategories.map((category) => (
-            <CategoryBlock
-              key={category.id}
-              name={category.name}
-              items={references.filter((item) => item.categoryId === category.id)}
-              onOpen={() => openCategory(category.id)}
-              onRename={() => setCategoryDialog({ id: category.id, name: category.name })}
-              onDelete={() => removeCategory(category.id, category.name)}
-            />
-          ))}
-          <li>
-            <button onClick={() => setCategoryDialog({ id: null, name: "" })} className="clay-inset flex h-full min-h-44 w-full flex-col items-center justify-center gap-2 p-5 text-[#8d8b86] transition hover:text-white">
-              <span className="clay-chip flex h-11 w-11 items-center justify-center"><Plus className="h-5 w-5" /></span>
-              <span className="text-sm font-bold">Nova categoria</span>
-            </button>
-          </li>
-        </ul>
+        <div className="space-y-5">
+          <div className="flex items-center gap-2" role="group" aria-label="Filtrar categorias">
+            {(["ativas", "arquivadas"] as const).map((view) => (
+              <button key={view} type="button" aria-pressed={categoryView === view} onClick={() => setCategoryView(view)} className={`rounded-full px-4 py-2 text-sm font-semibold transition ${categoryView === view ? "clay-primary" : "clay-chip text-[#8d8b86] hover:text-white"}`}>
+                {view === "ativas" ? "Ativas" : "Arquivadas"}
+                <span className="ml-2 text-xs opacity-70">{referenceCategories.filter((category) => Boolean(category.archived) === (view === "arquivadas")).length}</span>
+              </button>
+            ))}
+          </div>
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleCategories.map((category) => (
+              <CategoryBlock
+                key={category.id}
+                name={category.name}
+                items={references.filter((item) => item.categoryId === category.id)}
+                pinned={Boolean(category.pinned)}
+                archived={Boolean(category.archived)}
+                onOpen={() => openCategory(category.id)}
+                onRename={() => setCategoryDialog({ id: category.id, name: category.name })}
+                onDelete={() => removeCategory(category.id, category.name)}
+                onPin={() => updateReferenceCategory(category.id, { pinned: !category.pinned })}
+                onArchive={() => updateReferenceCategory(category.id, { archived: !category.archived })}
+              />
+            ))}
+            {categoryView === "ativas" && (
+              <li>
+                <button onClick={() => setCategoryDialog({ id: null, name: "" })} className="clay-inset flex h-full min-h-44 w-full flex-col items-center justify-center gap-2 p-5 text-[#8d8b86] transition hover:text-white">
+                  <span className="clay-chip flex h-11 w-11 items-center justify-center"><Plus className="h-5 w-5" /></span>
+                  <span className="text-sm font-bold">Nova categoria</span>
+                </button>
+              </li>
+            )}
+            {visibleCategories.length === 0 && <li className="clay-inset col-span-full px-6 py-12 text-center text-sm text-[#8d8b86]">{categoryView === "ativas" ? "Nenhuma categoria ativa ainda." : "Nenhuma categoria arquivada."}</li>}
+          </ul>
+        </div>
       ) : (
         <div className="space-y-4">
           {categoryReferences.length > 0 && (
@@ -265,7 +286,7 @@ export function ReferencesApp() {
   )
 }
 
-function CategoryBlock({ name, items, onOpen, onRename, onDelete }: { name: string; items: Reference[]; onOpen: () => void; onRename: () => void; onDelete: () => void }) {
+function CategoryBlock({ name, items, pinned, archived, onOpen, onRename, onDelete, onPin, onArchive }: { name: string; items: Reference[]; pinned: boolean; archived: boolean; onOpen: () => void; onRename: () => void; onDelete: () => void; onPin: () => void; onArchive: () => void }) {
   const previews = items.slice(0, 4)
   return (
     <li className="group relative">
@@ -285,13 +306,15 @@ function CategoryBlock({ name, items, onOpen, onRename, onDelete }: { name: stri
           )}
         </span>
         <span className="flex flex-col gap-1 px-1 pb-1">
-          <span className="line-clamp-2 text-lg font-bold leading-tight text-white">{name}</span>
+          <span className="flex items-center gap-2"><span className="line-clamp-2 text-lg font-bold leading-tight text-white">{name}</span>{pinned && <Pin className="h-3.5 w-3.5 shrink-0 fill-current text-[#f2c9a0]" />}</span>
           <span className="text-xs font-semibold uppercase tracking-wider text-[#8d8b86]">{items.length} {items.length === 1 ? "perfil" : "perfis"}</span>
         </span>
       </button>
-      <div className="absolute right-3 top-3 flex gap-1.5 opacity-0 transition focus-within:opacity-100 group-hover:opacity-100">
-        <button onClick={onRename} aria-label={`Renomear ${name}`} className="clay-chip p-2 text-[#b8b6b0] hover:text-white"><Pencil className="h-3.5 w-3.5" /></button>
-        <button onClick={onDelete} aria-label={`Excluir ${name}`} className="clay-chip p-2 text-[#b8b6b0] hover:text-[#ff8a99]"><Trash2 className="h-3.5 w-3.5" /></button>
+      <div className="absolute right-3 top-3 flex gap-1.5 opacity-100 transition sm:opacity-0 sm:focus-within:opacity-100 sm:group-hover:opacity-100">
+        <button onClick={(event) => { event.stopPropagation(); onPin() }} aria-label={pinned ? `Desafixar ${name}` : `Fixar ${name}`} title={pinned ? "Desafixar" : "Fixar"} className="clay-chip p-2 text-[#b8b6b0] hover:text-white"><span className="sr-only">{pinned ? "Desafixar" : "Fixar"}</span>{pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}</button>
+        <button onClick={(event) => { event.stopPropagation(); onArchive() }} aria-label={archived ? `Desarquivar ${name}` : `Arquivar ${name}`} title={archived ? "Desarquivar" : "Arquivar"} className="clay-chip p-2 text-[#b8b6b0] hover:text-white"><span className="sr-only">{archived ? "Desarquivar" : "Arquivar"}</span>{archived ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}</button>
+        <button onClick={(event) => { event.stopPropagation(); onRename() }} aria-label={`Renomear ${name}`} className="clay-chip p-2 text-[#b8b6b0] hover:text-white"><Pencil className="h-3.5 w-3.5" /></button>
+        <button onClick={(event) => { event.stopPropagation(); onDelete() }} aria-label={`Excluir ${name}`} className="clay-chip p-2 text-[#b8b6b0] hover:text-[#ff8a99]"><Trash2 className="h-3.5 w-3.5" /></button>
       </div>
     </li>
   )
