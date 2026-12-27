@@ -5,7 +5,8 @@ import { usePathname, useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 
 const SESSION_KEY = "site-access-session"
-const SESSION_DURATION = 10 * 60 * 60 * 1000
+export const SESSION_DAYS = 30
+const SESSION_DURATION = SESSION_DAYS * 24 * 60 * 60 * 1000
 
 type AccessSession = { expiresAt: number }
 
@@ -40,6 +41,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const valid = hasValidAccessSession()
+    if (valid) saveAccessSession()
     setAuthorized(valid)
     setReady(true)
     if (!valid && pathname !== "/login") router.replace(`/login?next=${encodeURIComponent(pathname)}`)
