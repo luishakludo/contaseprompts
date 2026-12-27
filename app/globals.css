@@ -126,7 +126,7 @@
 
 /* Claymorphism suave, usado em Referências e Prompts */
 body:has(.clay-theme) {
-  background-color: #16161b;
+  background-color: #060608;
 }
 .clay-theme {
   color-scheme: dark;
@@ -135,12 +135,12 @@ body:has(.clay-theme) {
   color: #ecebe6;
 }
 .clay {
-  background: linear-gradient(150deg, #2a2a33 0%, #212128 100%);
+  background: linear-gradient(150deg, #1a1a20 0%, #111115 100%);
   border-radius: 1.5rem;
   box-shadow:
     0 10px 22px -10px rgba(0, 0, 0, 0.5),
-    inset 2px 2px 3px rgba(255, 255, 255, 0.07),
-    inset -3px -4px 8px rgba(0, 0, 0, 0.26);
+    inset 2px 2px 3px rgba(255, 255, 255, 0.075),
+    inset -3px -4px 8px rgba(0, 0, 0, 0.45);
 }
 .clay-hover {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -158,7 +158,7 @@ body:has(.clay-theme) {
 .clay-inset,
 .clay-theme textarea,
 .clay-theme input:not(.bg-transparent):not([type="checkbox"]):not([type="file"]) {
-  background: #1a1a20;
+  background: #050507;
   border: 0;
   border-radius: 1.1rem;
   box-shadow:
@@ -173,7 +173,7 @@ body:has(.clay-theme) {
     0 0 0 2px rgba(240, 200, 160, 0.45);
 }
 .clay-chip {
-  background: linear-gradient(150deg, #32323c, #26262d);
+  background: linear-gradient(150deg, #23232b, #18181e);
   border-radius: 9999px;
   box-shadow:
     0 4px 10px -4px rgba(0, 0, 0, 0.5),

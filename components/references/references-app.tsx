@@ -134,7 +134,7 @@ export function ReferencesApp() {
   }
 
   const saveLabel = saveState === "error" ? "Erro ao salvar" : saveState === "saving" ? "Salvando..." : saveState === "saved" ? "Salvo" : ""
-  const saveTone = saveState === "error" ? "text-[#f0909c]" : saveState === "saving" ? "text-[#e8c27a]" : saveState === "saved" ? "text-[#8fd1a4]" : "text-[#6b6a66]"
+  const saveTone = saveState === "error" ? "text-[#ff8a99]" : saveState === "saving" ? "text-[#ffd36b]" : saveState === "saved" ? "text-[#6ee7a0]" : "text-[#6b6a66]"
 
   return (
     <div className="clay-theme mx-auto w-full max-w-6xl px-4 pb-20 pt-6 sm:px-8">
@@ -161,7 +161,7 @@ export function ReferencesApp() {
                 <Plus className="h-4 w-4" />Adicionar
               </button>
               <button onClick={() => setCategoryDialog({ id: activeCategory.id, name: activeCategory.name })} aria-label="Renomear categoria" className="clay-chip flex h-11 w-11 items-center justify-center text-[#b8b6b0] hover:text-white"><Pencil className="h-4 w-4" /></button>
-              <button onClick={() => removeCategory(activeCategory.id, activeCategory.name)} aria-label="Excluir categoria" className="clay-chip flex h-11 w-11 items-center justify-center text-[#b8b6b0] hover:text-[#f0909c]"><Trash2 className="h-4 w-4" /></button>
+              <button onClick={() => removeCategory(activeCategory.id, activeCategory.name)} aria-label="Excluir categoria" className="clay-chip flex h-11 w-11 items-center justify-center text-[#b8b6b0] hover:text-[#ff8a99]"><Trash2 className="h-4 w-4" /></button>
             </div>
           ) : (
             <button onClick={() => setCategoryDialog({ id: null, name: "" })} aria-label="Nova categoria" className="clay-primary flex h-11 items-center gap-2 px-4 text-sm font-bold">
@@ -291,7 +291,7 @@ function CategoryBlock({ name, items, onOpen, onRename, onDelete }: { name: stri
       </button>
       <div className="absolute right-3 top-3 flex gap-1.5 opacity-0 transition focus-within:opacity-100 group-hover:opacity-100">
         <button onClick={onRename} aria-label={`Renomear ${name}`} className="clay-chip p-2 text-[#b8b6b0] hover:text-white"><Pencil className="h-3.5 w-3.5" /></button>
-        <button onClick={onDelete} aria-label={`Excluir ${name}`} className="clay-chip p-2 text-[#b8b6b0] hover:text-[#f0909c]"><Trash2 className="h-3.5 w-3.5" /></button>
+        <button onClick={onDelete} aria-label={`Excluir ${name}`} className="clay-chip p-2 text-[#b8b6b0] hover:text-[#ff8a99]"><Trash2 className="h-3.5 w-3.5" /></button>
       </div>
     </li>
   )
@@ -313,7 +313,7 @@ function ReferenceButton({ item, loading, onDelete }: { item: Reference; loading
         </span>
         <span className="sr-only">Abrir perfil em nova aba</span>
       </a>
-      <button onClick={onDelete} aria-label={`Remover ${item.handle}`} className="clay-chip absolute right-2 top-2 p-1.5 text-[#b8b6b0] opacity-0 transition hover:text-[#f0909c] focus:opacity-100 group-hover:opacity-100"><Trash2 className="h-3.5 w-3.5" /></button>
+      <button onClick={onDelete} aria-label={`Remover ${item.handle}`} className="clay-chip absolute right-2 top-2 p-1.5 text-[#b8b6b0] opacity-0 transition hover:text-[#ff8a99] focus:opacity-100 group-hover:opacity-100"><Trash2 className="h-3.5 w-3.5" /></button>
     </li>
   )
 }

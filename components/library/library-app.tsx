@@ -6,13 +6,13 @@ import { useStore } from "@/lib/store"
 import type { AccountStatus } from "@/lib/types"
 
 const statusInfo: Record<AccountStatus, { label: string; className: string; icon: typeof CircleCheck }> = {
-  ativa: { label: "Ativa", className: "text-[#9bd8ae] bg-[#25352b]", icon: CircleCheck },
-  aquecimento: { label: "Em aquecimento", className: "text-[#9cc4ee] bg-[#243344]", icon: CircleCheck },
-  analise: { label: "Pedir análise", className: "text-[#ecc982] bg-[#3d3720]", icon: ShieldAlert },
-  contencao: { label: "Em contenção", className: "text-[#cfb0f0] bg-[#33293f]", icon: ShieldAlert },
-  pouca_atencao: { label: "Pouca Atenção", className: "text-[#eab36b] bg-[#3b2f20]", icon: ShieldAlert },
-  restrita: { label: "Restritas", className: "text-[#cfb0f0] bg-[#33293f]", icon: ShieldAlert },
-  banida: { label: "Banida", className: "text-[#f0909c] bg-[#3d262b]", icon: Ban },
+  ativa: { label: "Ativa", className: "text-[#6ee7a0] bg-[#14633a]", icon: CircleCheck },
+  aquecimento: { label: "Em aquecimento", className: "text-[#7cb8ff] bg-[#1d4f96]", icon: CircleCheck },
+  analise: { label: "Pedir análise", className: "text-[#ffd36b] bg-[#6e5610]", icon: ShieldAlert },
+  contencao: { label: "Em contenção", className: "text-[#d9b8ff] bg-[#5d309b]", icon: ShieldAlert },
+  pouca_atencao: { label: "Pouca Atenção", className: "text-[#ffae5c] bg-[#7d4410]", icon: ShieldAlert },
+  restrita: { label: "Restritas", className: "text-[#d9b8ff] bg-[#5d309b]", icon: ShieldAlert },
+  banida: { label: "Banida", className: "text-[#ff8a99] bg-[#8a2231]", icon: Ban },
 }
 
 type AccountForm = { handle: string; avatar: string; email: string; password: string; status: AccountStatus; needsReview: boolean; notes: string }
@@ -69,14 +69,14 @@ type AccountTabId = "principais" | "aquecimento" | "contencao" | "pouca_atencao"
 function AccountGroups({ accounts, onEdit, onDetails, onDelete }: { accounts: any[]; onEdit: (id: string) => void; onDetails: (account: any) => void; onDelete: (id: string) => void }) {
   const [activeTab, setActiveTab] = useState<AccountTabId>("principais")
   const mainTabs = [
-    { id: "principais" as const, label: "Principais", subtitle: "Ativas e em análise", tone: "text-[#9bd8ae]", dot: "bg-[#9bd8ae]", items: accounts.filter((account) => account.status === "ativa" || account.status === "analise") },
-    { id: "aquecimento" as const, label: "Em aquecimento", subtitle: "Sendo preparadas", tone: "text-[#9cc4ee]", dot: "bg-[#9cc4ee]", items: accounts.filter((account) => account.status === "aquecimento" && !account.needsReview) },
-    { id: "contencao" as const, label: "Contenção", subtitle: "Em observação", tone: "text-[#cfb0f0]", dot: "bg-[#cfb0f0]", items: accounts.filter((account) => account.status === "contencao") },
-    { id: "pouca_atencao" as const, label: "Pouca Atenção", subtitle: "Exigem monitoramento", tone: "text-[#eab36b]", dot: "bg-[#eab36b]", items: accounts.filter((account) => account.status === "pouca_atencao") },
+    { id: "principais" as const, label: "Principais", subtitle: "Ativas e em análise", tone: "text-[#6ee7a0]", dot: "bg-[#6ee7a0]", items: accounts.filter((account) => account.status === "ativa" || account.status === "analise") },
+    { id: "aquecimento" as const, label: "Em aquecimento", subtitle: "Sendo preparadas", tone: "text-[#7cb8ff]", dot: "bg-[#7cb8ff]", items: accounts.filter((account) => account.status === "aquecimento" && !account.needsReview) },
+    { id: "contencao" as const, label: "Contenção", subtitle: "Em observação", tone: "text-[#d9b8ff]", dot: "bg-[#d9b8ff]", items: accounts.filter((account) => account.status === "contencao") },
+    { id: "pouca_atencao" as const, label: "Pouca Atenção", subtitle: "Exigem monitoramento", tone: "text-[#ffae5c]", dot: "bg-[#ffae5c]", items: accounts.filter((account) => account.status === "pouca_atencao") },
   ]
   const otherTabs = [
-    { id: "restritas" as const, label: "Restritas", subtitle: "Contas com restrições", tone: "text-[#cfb0f0]", dot: "bg-[#cfb0f0]", items: accounts.filter((account) => account.status === "restrita") },
-    { id: "banidas" as const, label: "Banidas", subtitle: "Fora de operação", tone: "text-[#f0909c]", dot: "bg-[#f0909c]", items: accounts.filter((account) => account.status === "banida") },
+    { id: "restritas" as const, label: "Restritas", subtitle: "Contas com restrições", tone: "text-[#d9b8ff]", dot: "bg-[#d9b8ff]", items: accounts.filter((account) => account.status === "restrita") },
+    { id: "banidas" as const, label: "Banidas", subtitle: "Fora de operação", tone: "text-[#ff8a99]", dot: "bg-[#ff8a99]", items: accounts.filter((account) => account.status === "banida") },
   ]
   const current = [...mainTabs, ...otherTabs].find((tab) => tab.id === activeTab) ?? mainTabs[0]
   if (accounts.length === 0) return <Empty text="Nenhuma conta cadastrada ainda." />
@@ -136,7 +136,7 @@ function AccountCard({ account, onEdit, onDetails, onDelete }: { account: any; o
   const StatusIcon = info.icon
   const review = account.status === "analise"
   return (
-    <article style={review ? { background: "linear-gradient(150deg, #47401f 0%, #342f1a 100%)" } : undefined} className="clay clay-hover flex flex-col">
+    <article style={review ? { background: "linear-gradient(150deg, #6e5610 0%, #4d3c0b 100%)" } : undefined} className="clay clay-hover flex flex-col">
       <button onClick={onDetails} aria-label={`Ver detalhes de ${account.handle}`} className="flex flex-col items-center px-5 pb-4 pt-6 text-center">
         <div className="clay-inset mb-4 h-24 w-24 p-1.5" style={{ borderRadius: "1.7rem" }}>
           <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-[1.25rem] text-3xl font-extrabold text-white">{account.avatar ? <img src={account.avatar} alt="" className="h-full w-full object-cover" /> : account.handle.replace("@", "").slice(0, 1).toUpperCase()}</div>
@@ -144,11 +144,11 @@ function AccountCard({ account, onEdit, onDetails, onDelete }: { account: any; o
         <h2 className="max-w-full truncate text-lg font-extrabold text-white">{account.handle}</h2>
         <p className="mt-1 max-w-full truncate text-sm text-[#8d8b86]">{account.email || "Sem email informado"}</p>
         <span className={`mt-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ${info.className}`}><StatusIcon className="h-3 w-3" />{info.label}</span>
-        {account.needsReview && <span className="mt-2 text-[11px] text-[#e8c27a]">Precisa de análise</span>}
+        {account.needsReview && <span className="mt-2 text-[11px] text-[#ffd36b]">Precisa de análise</span>}
       </button>
       <div className="mt-auto flex items-center gap-2 px-4 pb-4">
         <button onClick={onDetails} className="clay-chip flex-1 py-2.5 text-xs font-semibold text-[#b8b6b0] hover:text-white">Ver detalhes</button>
-        <button onClick={onDelete} aria-label="Excluir conta" className="clay-chip flex h-9 w-9 items-center justify-center text-[#b8b6b0] hover:!text-[#f0909c]"><Trash2 className="h-4 w-4" /></button>
+        <button onClick={onDelete} aria-label="Excluir conta" className="clay-chip flex h-9 w-9 items-center justify-center text-[#b8b6b0] hover:!text-[#ff8a99]"><Trash2 className="h-4 w-4" /></button>
       </div>
     </article>
   )
@@ -156,9 +156,9 @@ function AccountCard({ account, onEdit, onDetails, onDelete }: { account: any; o
 function PromptCard({ prompt, copied, onCopy, onEdit, onDelete, onArchive, onPin, onColor }: { prompt: any; copied: boolean; onCopy: () => void; onEdit: () => void; onDelete: () => void; onArchive: () => void; onPin: () => void; onColor: () => void }) {
   const tints: Record<string, { background: string; dot: string }> = {
     default: { background: "", dot: "bg-[#6b6a66]" },
-    red: { background: "linear-gradient(150deg, #4a2a31 0%, #36202a 100%)", dot: "bg-[#f0909c]" },
-    yellow: { background: "linear-gradient(150deg, #47401f 0%, #342f1a 100%)", dot: "bg-[#e8c27a]" },
-    blue: { background: "linear-gradient(150deg, #263a52 0%, #1d2b3d 100%)", dot: "bg-[#8bb8e8]" },
+    red: { background: "linear-gradient(150deg, #7a2030 0%, #531624 100%)", dot: "bg-[#ff8a99]" },
+    yellow: { background: "linear-gradient(150deg, #6e5610 0%, #4d3c0b 100%)", dot: "bg-[#ffd36b]" },
+    blue: { background: "linear-gradient(150deg, #1d4f96 0%, #123566 100%)", dot: "bg-[#7cb8ff]" },
   }
   const tint = tints[prompt.color ?? "default"] ?? tints.default
   const action = "clay-chip flex h-8 w-8 items-center justify-center text-[#b8b6b0] hover:text-white"
@@ -169,7 +169,7 @@ function PromptCard({ prompt, copied, onCopy, onEdit, onDelete, onArchive, onPin
           <h2 className="line-clamp-2 pr-1 font-bold leading-snug text-white">{prompt.title}</h2>
           {prompt.pinned && <Pin className="mt-1 h-3.5 w-3.5 shrink-0 fill-current text-[#f2c9a0]" />}
         </div>
-        <span className={`clay-chip flex h-8 w-8 shrink-0 items-center justify-center ${copied ? "text-[#8fd1a4]" : "text-[#b8b6b0]"}`}>{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}</span>
+        <span className={`clay-chip flex h-8 w-8 shrink-0 items-center justify-center ${copied ? "text-[#6ee7a0]" : "text-[#b8b6b0]"}`}>{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}</span>
       </div>
       <p className="line-clamp-4 whitespace-pre-wrap text-sm leading-6 text-[#b3b1aa]">{prompt.content}</p>
       <div className="mt-auto flex items-center gap-1.5 pt-4">
@@ -178,7 +178,7 @@ function PromptCard({ prompt, copied, onCopy, onEdit, onDelete, onArchive, onPin
         <button onClick={(event) => { event.stopPropagation(); onColor() }} aria-label="Mudar cor do prompt" className={action}><span className={`block h-3 w-3 rounded-full ${tint.dot}`} /></button>
         <button onClick={(event) => { event.stopPropagation(); onArchive() }} aria-label={prompt.archived ? "Desarquivar prompt" : "Arquivar prompt"} className={action}>{prompt.archived ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}</button>
         <button onClick={(event) => { event.stopPropagation(); onEdit() }} aria-label="Editar prompt" className="clay-chip px-3 py-1.5 text-xs font-semibold text-[#b8b6b0] hover:text-white">Editar</button>
-        <button onClick={(event) => { event.stopPropagation(); onDelete() }} aria-label="Excluir prompt" className={`${action} hover:!text-[#f0909c]`}><Trash2 className="h-3.5 w-3.5" /></button>
+        <button onClick={(event) => { event.stopPropagation(); onDelete() }} aria-label="Excluir prompt" className={`${action} hover:!text-[#ff8a99]`}><Trash2 className="h-3.5 w-3.5" /></button>
       </div>
     </article>
   )
