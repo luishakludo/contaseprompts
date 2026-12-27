@@ -13,8 +13,8 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#050507",
     lang: "pt-BR",
     icons: [
-      { src: "/brand-favicon.png", sizes: "1024x1024", type: "image/png", purpose: "any" },
-      { src: "/brand-favicon.png", sizes: "1024x1024", type: "image/png", purpose: "maskable" },
+      { src: "/icon-192.png?v=2", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icon-512.png?v=2", sizes: "512x512", type: "image/png", purpose: "any" },
     ],
   }
 }
