@@ -51,6 +51,7 @@ export function ReferencesApp() {
   const [query, setQuery] = useState("")
   const [linksText, setLinksText] = useState("")
   const [feedback, setFeedback] = useState("")
+  const [linksOpen, setLinksOpen] = useState(false)
   const [loadingIds, setLoadingIds] = useState<Set<string>>(new Set())
   const [categoryDialog, setCategoryDialog] = useState<{ id: string | null; name: string } | null>(null)
   const queueRef = useRef<Reference[]>([])
@@ -106,8 +107,8 @@ export function ReferencesApp() {
     const created = addReferences(activeCategory.id, fresh)
     loadAvatars(created)
     setLinksText("")
-    const notes = [duplicates > 0 ? `${duplicates} repetido${duplicates > 1 ? "s" : ""}` : "", invalid > 0 ? `${invalid} ignorado${invalid > 1 ? "s" : ""}` : ""].filter(Boolean)
-    setFeedback(`${created.length} adicionado${created.length > 1 ? "s" : ""}${notes.length ? ` (${notes.join(", ")})` : ""}.`)
+    setFeedback("")
+    setLinksOpen(false)
   }
 
   function submitCategory() {
@@ -129,6 +130,7 @@ export function ReferencesApp() {
     setQuery("")
     setFeedback("")
     setLinksText("")
+    setLinksOpen(false)
   }
 
   const saveLabel = saveState === "error" ? "Erro ao salvar" : saveState === "saving" ? "Salvando..." : saveState === "saved" ? "Salvo" : ""
@@ -155,6 +157,9 @@ export function ReferencesApp() {
           <span className={`text-[11px] font-bold ${saveTone}`}>{saveLabel}</span>
           {activeCategory ? (
             <div className="flex items-center gap-2">
+              <button onClick={() => { setFeedback(""); setLinksOpen(true) }} className="clay-primary flex h-11 items-center gap-2 px-4 text-sm font-bold">
+                <Plus className="h-4 w-4" />Adicionar
+              </button>
               <button onClick={() => setCategoryDialog({ id: activeCategory.id, name: activeCategory.name })} aria-label="Renomear categoria" className="clay-chip flex h-11 w-11 items-center justify-center text-[#b8b6b0] hover:text-white"><Pencil className="h-4 w-4" /></button>
               <button onClick={() => removeCategory(activeCategory.id, activeCategory.name)} aria-label="Excluir categoria" className="clay-chip flex h-11 w-11 items-center justify-center text-[#b8b6b0] hover:text-[#f0909c]"><Trash2 className="h-4 w-4" /></button>
             </div>
@@ -190,22 +195,6 @@ export function ReferencesApp() {
         </ul>
       ) : (
         <div className="space-y-4">
-          <section className="clay p-4 sm:p-5">
-            <label htmlFor="links" className="mb-3 block text-xs font-semibold uppercase tracking-wider text-[#a19f99]">Colar links de perfis</label>
-            <textarea
-              id="links"
-              value={linksText}
-              onChange={(event) => { setLinksText(event.target.value); setFeedback("") }}
-              placeholder={"Cole um ou vários links, um por linha\nhttps://instagram.com/usuario"}
-              rows={3}
-              className="w-full resize-y px-4 py-3 text-sm text-white outline-none placeholder:text-[#6b6a66]"
-            />
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-[#8d8b86]" aria-live="polite">{feedback || "Instagram, TikTok, X, YouTube, Threads e mais. A foto e o @ são puxados do link."}</p>
-              <button onClick={handleAddLinks} disabled={!linksText.trim()} className="clay-primary px-5 py-2.5 text-sm font-bold">Adicionar</button>
-            </div>
-          </section>
-
           {categoryReferences.length > 0 && (
             <div className="flex flex-wrap items-center gap-3">
               <div className="clay-inset flex min-w-0 flex-1 items-center gap-3 px-4 py-3">
@@ -221,7 +210,7 @@ export function ReferencesApp() {
           )}
 
           {categoryReferences.length === 0 ? (
-            <div className="clay-inset px-6 py-12 text-center text-sm text-[#8d8b86]">Nenhuma referência aqui ainda. Cole os links acima.</div>
+            <div className="clay-inset px-6 py-12 text-center text-sm text-[#8d8b86]">Nenhuma referência aqui ainda. Toque em Adicionar para colar os links.</div>
           ) : visibleReferences.length === 0 ? (
             <div className="clay-inset px-6 py-10 text-center text-sm text-[#8d8b86]">Nada encontrado para essa busca.</div>
           ) : (
@@ -231,6 +220,30 @@ export function ReferencesApp() {
               ))}
             </ul>
           )}
+        </div>
+      )}
+
+      {linksOpen && activeCategory && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Adicionar referências">
+          <div className="clay w-full max-w-lg p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="font-bold text-white">Adicionar em {activeCategory.name}</h2>
+              <button onClick={() => setLinksOpen(false)} aria-label="Fechar" className="clay-chip p-2 text-[#b8b6b0] hover:text-white"><X className="h-4 w-4" /></button>
+            </div>
+            <textarea
+              autoFocus
+              value={linksText}
+              onChange={(event) => { setLinksText(event.target.value); setFeedback("") }}
+              placeholder={"Cole um ou vários links, um por linha\nhttps://instagram.com/usuario"}
+              aria-label="Links de perfis"
+              rows={6}
+              className="w-full resize-y px-4 py-3 text-sm text-white outline-none placeholder:text-[#6b6a66]"
+            />
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-[#8d8b86]" aria-live="polite">{feedback || "Instagram, TikTok, X, YouTube, Threads e mais."}</p>
+              <button onClick={handleAddLinks} disabled={!linksText.trim()} className="clay-primary px-5 py-2.5 text-sm font-bold">Adicionar</button>
+            </div>
+          </div>
         </div>
       )}
 
