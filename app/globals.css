@@ -136,6 +136,7 @@ body:has(.clay-theme) {
 }
 .clay {
   background: linear-gradient(150deg, #1a1a20 0%, #111115 100%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: 1.5rem;
   box-shadow:
     0 10px 22px -10px rgba(0, 0, 0, 0.5),
@@ -159,7 +160,7 @@ body:has(.clay-theme) {
 .clay-theme textarea,
 .clay-theme input:not(.bg-transparent):not([type="checkbox"]):not([type="file"]) {
   background: #050507;
-  border: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 1.1rem;
   box-shadow:
     inset 3px 3px 7px rgba(0, 0, 0, 0.45),
@@ -174,6 +175,7 @@ body:has(.clay-theme) {
 }
 .clay-chip {
   background: linear-gradient(150deg, #23232b, #18181e);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 9999px;
   box-shadow:
     0 4px 10px -4px rgba(0, 0, 0, 0.5),
@@ -190,6 +192,7 @@ body:has(.clay-theme) {
 .clay-primary {
   background: linear-gradient(150deg, #f6f0e5, #e2dac9);
   color: #1c1b1f;
+  border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 9999px;
   box-shadow:
     0 6px 14px -5px rgba(0, 0, 0, 0.55),
