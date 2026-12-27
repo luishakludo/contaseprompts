@@ -16,6 +16,8 @@ export interface ReferenceCategory {
   id: string
   name: string
   createdAt: string
+  archived?: boolean
+  pinned?: boolean
 }
 
 export interface Reference {
