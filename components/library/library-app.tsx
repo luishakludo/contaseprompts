@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Copy, Eye, EyeOff, Plus, Search, Trash2, X, Check, ShieldAlert, Ban, CircleCheck, Upload, ChevronLeft, ChevronRight, Archive, ArchiveRestore, Pin, PinOff } from "lucide-react"
 import { useStore } from "@/lib/store"
+import { shrinkImage } from "@/lib/image"
 import type { AccountStatus } from "@/lib/types"
 
 const statusInfo: Record<AccountStatus, { label: string; className: string; icon: typeof CircleCheck }> = {
@@ -50,7 +51,7 @@ export function LibraryApp({ tab }: { tab: "contas" | "prompts" }) {
   const togglePromptArchived = (id: string, archived: boolean) => updatePrompt(id, { archived })
   const togglePromptPinned = (id: string, pinned: boolean) => updatePrompt(id, { pinned })
   const copyPrompt = async (id: string, content: string) => { await navigator.clipboard.writeText(content); setCopied(id); setTimeout(() => setCopied(null), 1600) }
-  const handleAvatarUpload = (file: File | undefined) => { if (!file || !file.type.startsWith("image/")) return; const reader = new FileReader(); reader.onload = () => setAccountForm((current) => ({ ...current, avatar: String(reader.result) })); reader.readAsDataURL(file) }
+  const handleAvatarUpload = (file: File | undefined) => { if (!file || !file.type.startsWith("image/")) return; const reader = new FileReader(); reader.onload = async () => { const avatar = await shrinkImage(String(reader.result), 256); setAccountForm((current) => ({ ...current, avatar })) }; reader.readAsDataURL(file) }
   const filteredAccounts = accounts.filter((item) => `${item.handle} ${item.email}`.toLowerCase().includes(query.toLowerCase()))
   const filteredPrompts = prompts.filter((item) => (item.archived ?? false) === (promptView === "arquivados") && `${item.title} ${item.content}`.toLowerCase().includes(query.toLowerCase())).sort((a, b) => Number(b.pinned ?? false) - Number(a.pinned ?? false))
 
