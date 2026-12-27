@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react"
 import { Archive, ArchiveRestore, ArrowLeft, Facebook, Folder, Github, Instagram, Link2, Loader2, Music2, Pencil, Pin, PinOff, Plus, RefreshCw, Search, Trash2, Twitch, Twitter, X, Youtube } from "lucide-react"
 import { useStore } from "@/lib/store"
+import { shrinkImage } from "@/lib/image"
 import { extractLinks, parseReferenceUrl, platformLabel, type Platform } from "@/lib/references"
 import type { Reference } from "@/lib/types"
 
@@ -14,24 +15,6 @@ const platformIcon: Partial<Record<Platform, typeof Link2>> = {
   facebook: Facebook,
   twitch: Twitch,
   github: Github,
-}
-
-async function shrinkImage(dataUrl: string, size = 160): Promise<string> {
-  return new Promise((resolve) => {
-    const image = new Image()
-    image.onload = () => {
-      const canvas = document.createElement("canvas")
-      canvas.width = size
-      canvas.height = size
-      const context = canvas.getContext("2d")
-      if (!context) return resolve(dataUrl)
-      const side = Math.min(image.width, image.height)
-      context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, size, size)
-      resolve(canvas.toDataURL("image/jpeg", 0.82))
-    }
-    image.onerror = () => resolve(dataUrl)
-    image.src = dataUrl
-  })
 }
 
 async function fetchAvatarOnce(url: string): Promise<string | null> {

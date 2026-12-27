@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react"
 import type { Account, AccountStatus, Prompt, Reference, ReferenceCategory } from "./types"
 import { supabase, APP_STATE_ID, APP_STATE_TABLE } from "./supabase"
+import { shrinkImage } from "./image"
 
 interface StoreData {
   accounts: Account[]
@@ -33,6 +34,72 @@ const StoreContext = createContext<StoreContextValue | null>(null)
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
 const now = () => new Date().toISOString()
 
+// Cada foto fica numa linha propria (id "avatar:<id>") para a linha "main" nao estourar o limite do banco.
+const AVATAR_PREFIX = "avatar:"
+const MAX_AVATAR_CHARS = 60_000
+const BATCH_CHARS = 600_000
+const LOAD_PAGE_SIZE = 40
+
+const stripAvatars = <T extends { avatar: string }>(items: T[]): T[] => items.map((item) => (item.avatar ? { ...item, avatar: "" } : item))
+
+async function loadAvatars(): Promise<Map<string, string>> {
+  const result = new Map<string, string>()
+  for (let from = 0; ; from += LOAD_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from(APP_STATE_TABLE)
+      .select("id,data")
+      .like("id", `${AVATAR_PREFIX}%`)
+      .order("id")
+      .range(from, from + LOAD_PAGE_SIZE - 1)
+    if (error) throw error
+    for (const row of data ?? []) {
+      const avatar = (row.data as { avatar?: string } | null)?.avatar
+      if (avatar) result.set(String(row.id).slice(AVATAR_PREFIX.length), avatar)
+    }
+    if (!data || data.length < LOAD_PAGE_SIZE) break
+  }
+  return result
+}
+
+async function persistState(snapshot: StoreData, saved: Map<string, string>) {
+  const current = new Map<string, string>()
+  for (const item of [...snapshot.accounts, ...snapshot.references]) if (item.avatar) current.set(item.id, item.avatar)
+
+  let batch: Array<{ id: string; data: { avatar: string } }> = []
+  let entries: Array<[string, string]> = []
+  let size = 0
+  const flush = async () => {
+    if (batch.length === 0) return
+    const { error } = await supabase.from(APP_STATE_TABLE).upsert(batch, { onConflict: "id" })
+    if (error) throw error
+    for (const [id, avatar] of entries) saved.set(id, avatar)
+    batch = []
+    entries = []
+    size = 0
+  }
+
+  for (const [id, avatar] of current) {
+    if (saved.get(id) === avatar) continue
+    const stored = avatar.length > MAX_AVATAR_CHARS ? await shrinkImage(avatar, 256, 0.8) : avatar
+    if (size + stored.length > BATCH_CHARS) await flush()
+    batch.push({ id: `${AVATAR_PREFIX}${id}`, data: { avatar: stored } })
+    entries.push([id, avatar])
+    size += stored.length
+  }
+  await flush()
+
+  const { error } = await supabase
+    .from(APP_STATE_TABLE)
+    .upsert({ id: APP_STATE_ID, data: { ...snapshot, accounts: stripAvatars(snapshot.accounts), references: stripAvatars(snapshot.references) } }, { onConflict: "id" })
+  if (error) throw error
+
+  const orphans = [...saved.keys()].filter((id) => !current.has(id))
+  if (orphans.length > 0) {
+    const { error: deleteError } = await supabase.from(APP_STATE_TABLE).delete().in("id", orphans.map((id) => `${AVATAR_PREFIX}${id}`))
+    if (!deleteError) for (const id of orphans) saved.delete(id)
+  }
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [accounts, setAccounts] = useState<Account[]>([])
   const [prompts, setPrompts] = useState<Prompt[]>([])
@@ -44,6 +111,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const dirtyRef = useRef(false)
   const savingRef = useRef(false)
   const pendingStateRef = useRef<StoreData | null>(null)
+  const savedAvatarsRef = useRef<Map<string, string>>(new Map())
 
   useEffect(() => {
     let active = true
@@ -53,15 +121,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (error) throw error
         if (active && data?.data) {
           const parsed = data.data as Partial<StoreData>
-          setAccounts(parsed.accounts ?? [])
+          const loadedAccounts = parsed.accounts ?? []
+          const loadedReferences = parsed.references ?? []
+          // Dados antigos com foto dentro da linha "main": marca para migrar no proximo salvamento.
+          if ([...loadedAccounts, ...loadedReferences].some((item) => item.avatar)) dirtyRef.current = true
+          setAccounts(loadedAccounts)
           setPrompts(parsed.prompts ?? [])
           setReferenceCategories(parsed.referenceCategories ?? [])
-          setReferences(parsed.references ?? [])
+          setReferences(loadedReferences)
         }
       } catch (error) {
         console.log("[v0] erro ao carregar biblioteca:", error)
       }
-      if (active) setHydrated(true)
+      if (!active) return
+      setHydrated(true)
+
+      try {
+        const avatars = await loadAvatars()
+        if (!active) return
+        for (const [id, avatar] of avatars) savedAvatarsRef.current.set(id, avatar)
+        const merge = <T extends { id: string; avatar: string }>(items: T[]): T[] => items.map((item) => (!item.avatar && avatars.has(item.id) ? { ...item, avatar: avatars.get(item.id)! } : item))
+        setAccounts(merge)
+        setReferences(merge)
+      } catch (error) {
+        console.log("[v0] erro ao carregar fotos:", error)
+      }
     })()
     return () => { active = false }
   }, [])
@@ -74,13 +158,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (savingRef.current) return
       savingRef.current = true
       setSaveState("saving")
+      let failed = false
       try {
         while (pendingStateRef.current) {
           const snapshot = pendingStateRef.current
-          const { error } = await supabase
-            .from(APP_STATE_TABLE)
-            .upsert({ id: APP_STATE_ID, data: snapshot }, { onConflict: "id" })
-          if (error) throw error
+          await persistState(snapshot, savedAvatarsRef.current)
           if (pendingStateRef.current === snapshot) {
             pendingStateRef.current = null
             dirtyRef.current = false
@@ -88,6 +170,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           }
         }
       } catch (error) {
+        failed = true
         console.log("[v0] erro ao salvar biblioteca no Supabase:", error)
         setSaveState("error")
       } finally {
@@ -97,7 +180,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             if (pendingStateRef.current && !savingRef.current) {
               window.dispatchEvent(new Event("library-save-retry"))
             }
-          }, 500)
+          }, failed ? 4000 : 500)
         }
       }
     }, 500)
