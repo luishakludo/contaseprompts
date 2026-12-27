@@ -173,11 +173,11 @@ function PromptCard({ prompt, copied, onCopy, onEdit, onDelete, onArchive, onPin
       </div>
       <p className="line-clamp-4 whitespace-pre-wrap text-sm leading-6 text-[#b3b1aa]">{prompt.content}</p>
       <div className="mt-auto flex items-center gap-1.5 pt-4">
-        <span className="mr-auto text-[11px] font-semibold uppercase tracking-wider text-[#8d8b86]">{copied ? "Copiado" : "Clique para copiar"}</span>
+        <span className="mr-auto hidden text-[11px] font-semibold uppercase tracking-wider text-[#8d8b86] sm:inline">{copied ? "Copiado" : "Clique para copiar"}</span>
         <button onClick={(event) => { event.stopPropagation(); onPin() }} aria-label={prompt.pinned ? "Desafixar prompt" : "Fixar prompt"} className={action}>{prompt.pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}</button>
         <button onClick={(event) => { event.stopPropagation(); onColor() }} aria-label="Mudar cor do prompt" className={action}><span className={`block h-3 w-3 rounded-full ${tint.dot}`} /></button>
         <button onClick={(event) => { event.stopPropagation(); onArchive() }} aria-label={prompt.archived ? "Desarquivar prompt" : "Arquivar prompt"} className={action}>{prompt.archived ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}</button>
-        <button onClick={(event) => { event.stopPropagation(); onEdit() }} aria-label="Editar prompt" className="clay-chip px-3 py-1.5 text-xs font-semibold text-[#b8b6b0] hover:text-white">Editar</button>
+        <button onClick={(event) => { event.stopPropagation(); onEdit() }} aria-label="Editar prompt" className="clay-chip flex-1 px-3 py-1.5 text-xs sm:flex-none font-semibold text-[#b8b6b0] hover:text-white">Editar</button>
         <button onClick={(event) => { event.stopPropagation(); onDelete() }} aria-label="Excluir prompt" className={`${action} hover:!text-[#ff8a99]`}><Trash2 className="h-3.5 w-3.5" /></button>
       </div>
     </article>
