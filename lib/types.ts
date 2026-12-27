@@ -12,6 +12,22 @@ export interface Account {
   createdAt: string
 }
 
+export interface ReferenceCategory {
+  id: string
+  name: string
+  createdAt: string
+}
+
+export interface Reference {
+  id: string
+  categoryId: string
+  url: string
+  platform: string
+  handle: string
+  avatar: string
+  createdAt: string
+}
+
 export interface Prompt {
   id: string
   title: string
