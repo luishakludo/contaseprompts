@@ -62,6 +62,12 @@ async function loadAvatars(): Promise<Map<string, string>> {
 }
 
 async function persistState(snapshot: StoreData, saved: Map<string, string>) {
+  // A linha principal (lista de perfis, contas, categorias) vai primeiro: exclusoes e edicoes nao dependem das fotos.
+  const { error: mainError } = await supabase
+    .from(APP_STATE_TABLE)
+    .upsert({ id: APP_STATE_ID, data: { ...snapshot, accounts: stripAvatars(snapshot.accounts), references: stripAvatars(snapshot.references) } }, { onConflict: "id" })
+  if (mainError) throw mainError
+
   const current = new Map<string, string>()
   for (const item of [...snapshot.accounts, ...snapshot.references]) if (item.avatar) current.set(item.id, item.avatar)
 
@@ -71,8 +77,16 @@ async function persistState(snapshot: StoreData, saved: Map<string, string>) {
   const flush = async () => {
     if (batch.length === 0) return
     const { error } = await supabase.from(APP_STATE_TABLE).upsert(batch, { onConflict: "id" })
-    if (error) throw error
-    for (const [id, avatar] of entries) saved.set(id, avatar)
+    if (error) {
+      // Uma foto problematica nao pode travar as outras: tenta uma a uma e pula a que falhar.
+      for (const [index, row] of batch.entries()) {
+        const { error: rowError } = await supabase.from(APP_STATE_TABLE).upsert(row, { onConflict: "id" })
+        if (rowError) console.log("[v0] foto nao salva, ignorada:", row.id, rowError.message)
+        else saved.set(entries[index][0], entries[index][1])
+      }
+    } else {
+      for (const [id, avatar] of entries) saved.set(id, avatar)
+    }
     batch = []
     entries = []
     size = 0
@@ -88,15 +102,11 @@ async function persistState(snapshot: StoreData, saved: Map<string, string>) {
   }
   await flush()
 
-  const { error } = await supabase
-    .from(APP_STATE_TABLE)
-    .upsert({ id: APP_STATE_ID, data: { ...snapshot, accounts: stripAvatars(snapshot.accounts), references: stripAvatars(snapshot.references) } }, { onConflict: "id" })
-  if (error) throw error
-
   const orphans = [...saved.keys()].filter((id) => !current.has(id))
-  if (orphans.length > 0) {
-    const { error: deleteError } = await supabase.from(APP_STATE_TABLE).delete().in("id", orphans.map((id) => `${AVATAR_PREFIX}${id}`))
-    if (!deleteError) for (const id of orphans) saved.delete(id)
+  for (let from = 0; from < orphans.length; from += 40) {
+    const chunk = orphans.slice(from, from + 40)
+    const { error: deleteError } = await supabase.from(APP_STATE_TABLE).delete().in("id", chunk.map((id) => `${AVATAR_PREFIX}${id}`))
+    if (!deleteError) for (const id of chunk) saved.delete(id)
   }
 }
 
@@ -195,6 +205,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     window.addEventListener("library-save-retry", retry)
     return () => window.removeEventListener("library-save-retry", retry)
   }, [hydrated])
+
+  useEffect(() => {
+    const warnUnsaved = (event: BeforeUnloadEvent) => {
+      if (!dirtyRef.current) return
+      event.preventDefault()
+    }
+    window.addEventListener("beforeunload", warnUnsaved)
+    return () => window.removeEventListener("beforeunload", warnUnsaved)
+  }, [])
 
   const markDirty = () => { dirtyRef.current = true }
   const addAccount = useCallback((data: Omit<Account, "id" | "createdAt">) => { markDirty(); setAccounts((items) => [{ ...data, id: uid(), createdAt: now() }, ...items]) }, [])
