@@ -309,7 +309,7 @@ function CategoryBlock({ name, items, pinned, archived, onOpen, onRename, onDele
           <span className="text-xs font-semibold uppercase tracking-wider text-[#8d8b86]">{items.length} {items.length === 1 ? "perfil" : "perfis"}</span>
         </span>
       </button>
-      <div className="absolute right-3 top-3 flex gap-1.5 opacity-100 transition sm:opacity-0 sm:focus-within:opacity-100 sm:group-hover:opacity-100">
+      <div className="absolute right-3 top-3 flex gap-1.5 opacity-100 transition [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100">
         <button onClick={(event) => { event.stopPropagation(); onPin() }} aria-label={pinned ? `Desafixar ${name}` : `Fixar ${name}`} title={pinned ? "Desafixar" : "Fixar"} className="clay-chip p-2 text-[#b8b6b0] hover:text-white"><span className="sr-only">{pinned ? "Desafixar" : "Fixar"}</span>{pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}</button>
         <button onClick={(event) => { event.stopPropagation(); onArchive() }} aria-label={archived ? `Desarquivar ${name}` : `Arquivar ${name}`} title={archived ? "Desarquivar" : "Arquivar"} className="clay-chip p-2 text-[#b8b6b0] hover:text-white"><span className="sr-only">{archived ? "Desarquivar" : "Arquivar"}</span>{archived ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}</button>
         <button onClick={(event) => { event.stopPropagation(); onRename() }} aria-label={`Renomear ${name}`} className="clay-chip p-2 text-[#b8b6b0] hover:text-white"><Pencil className="h-3.5 w-3.5" /></button>
@@ -335,7 +335,7 @@ function ReferenceButton({ item, loading, onDelete }: { item: Reference; loading
         </span>
         <span className="sr-only">Abrir perfil em nova aba</span>
       </a>
-      <button onClick={onDelete} aria-label={`Remover ${item.handle}`} className="clay-chip absolute right-2 top-2 p-1.5 text-[#b8b6b0] opacity-0 transition hover:text-[#ff8a99] focus:opacity-100 group-hover:opacity-100"><Trash2 className="h-3.5 w-3.5" /></button>
+      <button onClick={onDelete} aria-label={`Remover ${item.handle}`} className="clay-chip absolute right-2 top-2 p-2 text-[#b8b6b0] opacity-100 transition hover:text-[#ff8a99] focus:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus:opacity-100"><Trash2 className="h-3.5 w-3.5" /></button>
     </li>
   )
 }
