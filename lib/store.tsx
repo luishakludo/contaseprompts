@@ -287,7 +287,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // Itens que so existem na linha antiga "main" sao migrados para linhas proprias no proximo salvamento.
       const legacyCategories = loaded?.referenceCategories ?? []
       const legacyReferences = loaded?.references ?? []
-      if (legacyCategories.length > 0 || legacyReferences.length > 0) dirtyRef.current = true
+      if (legacyCategories.length > 0 || legacyReferences.length > 0 || rows.needsMigration) dirtyRef.current = true
       // Dados antigos com foto dentro da linha "main": marca para migrar no proximo salvamento.
       if (loaded && [...loaded.accounts, ...legacyReferences].some((item) => item.avatar)) dirtyRef.current = true
 
