@@ -35,12 +35,61 @@ const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(
 const now = () => new Date().toISOString()
 
 // Cada foto fica numa linha propria (id "avatar:<id>") para a linha "main" nao estourar o limite do banco.
+// Essas linhas nunca sao apagadas automaticamente: so uma exclusao explicita poderia justificar, e o custo de manter e minimo.
 const AVATAR_PREFIX = "avatar:"
 const MAX_AVATAR_CHARS = 60_000
 const BATCH_CHARS = 600_000
 const LOAD_PAGE_SIZE = 40
 
+// Copias de seguranca da linha "main": uma por dia e uma antes de qualquer salvamento que reduza a quantidade de itens.
+const BACKUP_DAILY_PREFIX = "backup:daily:"
+const BACKUP_SHRINK_PREFIX = "backup:shrink:"
+const MAX_BACKUPS_PER_KIND = 30
+const SHRINK_BACKUP_INTERVAL_MS = 30_000
+const MAX_CONFLICT_RETRIES = 3
+
+const EMPTY_STATE: StoreData = { accounts: [], prompts: [], referenceCategories: [], references: [] }
+
+interface SyncState {
+  exists: boolean
+  rev: number | null
+  base: StoreData | null
+}
+
+class ConflictError extends Error {
+  constructor() {
+    super("O banco foi alterado em outro dispositivo")
+  }
+}
+
+let lastShrinkBackupAt = 0
+
 const stripAvatars = <T extends { avatar: string }>(items: T[]): T[] => items.map((item) => (item.avatar ? { ...item, avatar: "" } : item))
+const fillAvatars = <T extends { id: string; avatar: string }>(items: T[], avatars: Map<string, string>): T[] =>
+  items.map((item) => (!item.avatar && avatars.has(item.id) ? { ...item, avatar: avatars.get(item.id)! } : item))
+const stripSnapshot = (state: StoreData): StoreData => ({ ...state, accounts: stripAvatars(state.accounts), references: stripAvatars(state.references) })
+const countItems = (state: StoreData) => state.accounts.length + state.prompts.length + state.referenceCategories.length + state.references.length
+const shrank = (prev: StoreData, next: StoreData) =>
+  next.accounts.length < prev.accounts.length ||
+  next.prompts.length < prev.prompts.length ||
+  next.referenceCategories.length < prev.referenceCategories.length ||
+  next.references.length < prev.references.length
+
+async function fetchMain(): Promise<{ state: StoreData | null; rev: number | null }> {
+  const { data, error } = await supabase.from(APP_STATE_TABLE).select("data").eq("id", APP_STATE_ID).maybeSingle()
+  if (error) throw error
+  if (!data?.data) return { state: null, rev: null }
+  const parsed = data.data as Partial<StoreData> & { rev?: number }
+  return {
+    state: {
+      accounts: parsed.accounts ?? [],
+      prompts: parsed.prompts ?? [],
+      referenceCategories: parsed.referenceCategories ?? [],
+      references: parsed.references ?? [],
+    },
+    rev: typeof parsed.rev === "number" ? parsed.rev : null,
+  }
+}
 
 async function loadAvatars(): Promise<Map<string, string>> {
   const result = new Map<string, string>()
@@ -61,12 +110,109 @@ async function loadAvatars(): Promise<Map<string, string>> {
   return result
 }
 
-async function persistState(snapshot: StoreData, saved: Map<string, string>) {
-  // A linha principal (lista de perfis, contas, categorias) vai primeiro: exclusoes e edicoes nao dependem das fotos.
-  const { error: mainError } = await supabase
+async function pruneBackups(prefix: string) {
+  const { data } = await supabase
     .from(APP_STATE_TABLE)
-    .upsert({ id: APP_STATE_ID, data: { ...snapshot, accounts: stripAvatars(snapshot.accounts), references: stripAvatars(snapshot.references) } }, { onConflict: "id" })
-  if (mainError) throw mainError
+    .select("id")
+    .like("id", `${prefix}%`)
+    .order("id", { ascending: false })
+    .range(MAX_BACKUPS_PER_KIND, MAX_BACKUPS_PER_KIND + 100)
+  if (data?.length) await supabase.from(APP_STATE_TABLE).delete().in("id", data.map((row) => row.id))
+}
+
+async function saveBackup(prefix: string, id: string, state: StoreData) {
+  try {
+    const { error } = await supabase.from(APP_STATE_TABLE).insert({ id, data: stripSnapshot(state) })
+    if (error) throw error
+    await pruneBackups(prefix)
+  } catch (error) {
+    console.log("[v0] backup nao salvo:", error)
+  }
+}
+
+async function ensureDailyBackup(state: StoreData) {
+  if (countItems(state) === 0) return
+  try {
+    const id = `${BACKUP_DAILY_PREFIX}${new Date().toISOString().slice(0, 10)}`
+    const { data } = await supabase.from(APP_STATE_TABLE).select("id").eq("id", id).maybeSingle()
+    if (!data) await saveBackup(BACKUP_DAILY_PREFIX, id, state)
+  } catch (error) {
+    console.log("[v0] backup diario nao salvo:", error)
+  }
+}
+
+// Escrita condicional: so grava se ninguem alterou a linha desde que este dispositivo a leu.
+async function writeMain(snapshot: StoreData, sync: SyncState) {
+  if (sync.base && shrank(sync.base, snapshot) && Date.now() - lastShrinkBackupAt > SHRINK_BACKUP_INTERVAL_MS) {
+    lastShrinkBackupAt = Date.now()
+    await saveBackup(BACKUP_SHRINK_PREFIX, `${BACKUP_SHRINK_PREFIX}${now()}`, sync.base)
+  }
+
+  const nextRev = (sync.rev ?? 0) + 1
+  const payload = { ...stripSnapshot(snapshot), rev: nextRev }
+
+  if (!sync.exists) {
+    const { error } = await supabase.from(APP_STATE_TABLE).insert({ id: APP_STATE_ID, data: payload })
+    if (error) {
+      if (error.code === "23505") throw new ConflictError()
+      throw error
+    }
+  } else {
+    const query = supabase.from(APP_STATE_TABLE).update({ data: payload }).eq("id", APP_STATE_ID)
+    const guarded = sync.rev === null ? query.is("data->>rev", null) : query.eq("data->>rev", String(sync.rev))
+    const { data, error } = await guarded.select("id")
+    if (error) throw error
+    if (!data || data.length === 0) throw new ConflictError()
+  }
+
+  sync.exists = true
+  sync.rev = nextRev
+  sync.base = snapshot
+}
+
+// Mescla por id usando tres versoes: a base (ultima sincronizada), a local (editada aqui) e a remota (salva por outro dispositivo).
+function mergeList<T extends { id: string }>(base: T[], local: T[], remote: T[]): T[] {
+  const baseById = new Map(base.map((item) => [item.id, item]))
+  const localById = new Map(local.map((item) => [item.id, item]))
+  const remoteIds = new Set(remote.map((item) => item.id))
+
+  const merged: T[] = []
+  for (const item of remote) {
+    const mine = localById.get(item.id)
+    const original = baseById.get(item.id)
+    if (!mine) {
+      if (original) continue // apagado aqui
+      merged.push(item)
+      continue
+    }
+    merged.push(!original || JSON.stringify(mine) !== JSON.stringify(original) ? mine : item)
+  }
+  const added = local.filter((item) => !remoteIds.has(item.id) && !baseById.has(item.id))
+  return [...added, ...merged]
+}
+
+async function resolveConflict(local: StoreData, sync: SyncState): Promise<StoreData> {
+  const { state: remote, rev } = await fetchMain()
+  const avatars = await loadAvatars()
+  const remoteFull = remote ? { ...remote, accounts: fillAvatars(remote.accounts, avatars), references: fillAvatars(remote.references, avatars) } : null
+  const base = sync.base ?? EMPTY_STATE
+
+  sync.exists = remote !== null
+  sync.rev = rev
+  sync.base = remoteFull
+
+  if (!remoteFull) return local
+  return {
+    accounts: mergeList(base.accounts, local.accounts, remoteFull.accounts),
+    prompts: mergeList(base.prompts, local.prompts, remoteFull.prompts),
+    referenceCategories: mergeList(base.referenceCategories, local.referenceCategories, remoteFull.referenceCategories),
+    references: mergeList(base.references, local.references, remoteFull.references),
+  }
+}
+
+async function persistState(snapshot: StoreData, saved: Map<string, string>, sync: SyncState) {
+  // A linha principal (lista de perfis, contas, categorias) vai primeiro: exclusoes e edicoes nao dependem das fotos.
+  await writeMain(snapshot, sync)
 
   const current = new Map<string, string>()
   for (const item of [...snapshot.accounts, ...snapshot.references]) if (item.avatar) current.set(item.id, item.avatar)
@@ -101,13 +247,6 @@ async function persistState(snapshot: StoreData, saved: Map<string, string>) {
     size += stored.length
   }
   await flush()
-
-  const orphans = [...saved.keys()].filter((id) => !current.has(id))
-  for (let from = 0; from < orphans.length; from += 40) {
-    const chunk = orphans.slice(from, from + 40)
-    const { error: deleteError } = await supabase.from(APP_STATE_TABLE).delete().in("id", chunk.map((id) => `${AVATAR_PREFIX}${id}`))
-    if (!deleteError) for (const id of chunk) saved.delete(id)
-  }
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -116,52 +255,62 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [referenceCategories, setReferenceCategories] = useState<ReferenceCategory[]>([])
   const [references, setReferences] = useState<Reference[]>([])
   const [hydrated, setHydrated] = useState(false)
+  const [avatarsReady, setAvatarsReady] = useState(false)
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle")
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const dirtyRef = useRef(false)
   const savingRef = useRef(false)
   const pendingStateRef = useRef<StoreData | null>(null)
   const savedAvatarsRef = useRef<Map<string, string>>(new Map())
+  const syncRef = useRef<SyncState>({ exists: false, rev: null, base: null })
 
   useEffect(() => {
     let active = true
     ;(async () => {
-      try {
-        const { data, error } = await supabase.from(APP_STATE_TABLE).select("data").eq("id", APP_STATE_ID).maybeSingle()
-        if (error) throw error
-        if (active && data?.data) {
-          const parsed = data.data as Partial<StoreData>
-          const loadedAccounts = parsed.accounts ?? []
-          const loadedReferences = parsed.references ?? []
-          // Dados antigos com foto dentro da linha "main": marca para migrar no proximo salvamento.
-          if ([...loadedAccounts, ...loadedReferences].some((item) => item.avatar)) dirtyRef.current = true
-          setAccounts(loadedAccounts)
-          setPrompts(parsed.prompts ?? [])
-          setReferenceCategories(parsed.referenceCategories ?? [])
-          setReferences(loadedReferences)
+      // Nunca libera a tela (e portanto nunca permite salvar) com uma lista vazia por falha de rede: tenta de novo ate carregar.
+      let main: Awaited<ReturnType<typeof fetchMain>> | null = null
+      for (let attempt = 0; active && !main; attempt++) {
+        try {
+          main = await fetchMain()
+        } catch (error) {
+          console.log("[v0] erro ao carregar biblioteca, tentando de novo:", error)
+          await new Promise((resolve) => setTimeout(resolve, Math.min(2000 * (attempt + 1), 10000)))
         }
-      } catch (error) {
-        console.log("[v0] erro ao carregar biblioteca:", error)
       }
-      if (!active) return
+      if (!active || !main) return
+
+      const loaded = main.state
+      syncRef.current = { exists: loaded !== null, rev: main.rev, base: loaded }
+      if (loaded) {
+        // Dados antigos com foto dentro da linha "main": marca para migrar no proximo salvamento.
+        if ([...loaded.accounts, ...loaded.references].some((item) => item.avatar)) dirtyRef.current = true
+        setAccounts(loaded.accounts)
+        setPrompts(loaded.prompts)
+        setReferenceCategories(loaded.referenceCategories)
+        setReferences(loaded.references)
+        void ensureDailyBackup(loaded)
+      }
       setHydrated(true)
 
       try {
         const avatars = await loadAvatars()
         if (!active) return
         for (const [id, avatar] of avatars) savedAvatarsRef.current.set(id, avatar)
-        const merge = <T extends { id: string; avatar: string }>(items: T[]): T[] => items.map((item) => (!item.avatar && avatars.has(item.id) ? { ...item, avatar: avatars.get(item.id)! } : item))
-        setAccounts(merge)
-        setReferences(merge)
+        const base = syncRef.current.base
+        if (base) syncRef.current.base = { ...base, accounts: fillAvatars(base.accounts, avatars), references: fillAvatars(base.references, avatars) }
+        setAccounts((items) => fillAvatars(items, avatars))
+        setReferences((items) => fillAvatars(items, avatars))
       } catch (error) {
         console.log("[v0] erro ao carregar fotos:", error)
+      } finally {
+        if (active) setAvatarsReady(true)
       }
     })()
     return () => { active = false }
   }, [])
 
   useEffect(() => {
-    if (!hydrated || !dirtyRef.current) return
+    if (!hydrated || !avatarsReady || !dirtyRef.current) return
     if (saveTimer.current) clearTimeout(saveTimer.current)
     pendingStateRef.current = { accounts, prompts, referenceCategories, references }
     saveTimer.current = setTimeout(async () => {
@@ -170,9 +319,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setSaveState("saving")
       let failed = false
       try {
+        let conflicts = 0
         while (pendingStateRef.current) {
           const snapshot = pendingStateRef.current
-          await persistState(snapshot, savedAvatarsRef.current)
+          try {
+            await persistState(snapshot, savedAvatarsRef.current, syncRef.current)
+          } catch (error) {
+            if (!(error instanceof ConflictError) || ++conflicts > MAX_CONFLICT_RETRIES) throw error
+            console.log("[v0] outro dispositivo salvou antes; mesclando alteracoes")
+            const merged = await resolveConflict(snapshot, syncRef.current)
+            pendingStateRef.current = merged
+            setAccounts(merged.accounts)
+            setPrompts(merged.prompts)
+            setReferenceCategories(merged.referenceCategories)
+            setReferences(merged.references)
+            continue
+          }
           if (pendingStateRef.current === snapshot) {
             pendingStateRef.current = null
             dirtyRef.current = false
@@ -195,7 +357,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
     }, 500)
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current) }
-  }, [accounts, prompts, referenceCategories, references, hydrated])
+  }, [accounts, prompts, referenceCategories, references, hydrated, avatarsReady])
 
   useEffect(() => {
     const retry = () => {
