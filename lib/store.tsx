@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { Account, AccountStatus, Prompt, Reference, ReferenceCategory } from "./types"
 import { supabase, APP_STATE_ID, APP_STATE_TABLE } from "./supabase"
 import { shrinkImage } from "./image"
+import { createReferenceSync, loadReferenceRows, saveReferenceRows, withLegacyItems, type ReferenceSync } from "./reference-rows"
 
 interface StoreData {
   accounts: Account[]
@@ -67,13 +68,10 @@ let lastShrinkBackupAt = 0
 const stripAvatars = <T extends { avatar: string }>(items: T[]): T[] => items.map((item) => (item.avatar ? { ...item, avatar: "" } : item))
 const fillAvatars = <T extends { id: string; avatar: string }>(items: T[], avatars: Map<string, string>): T[] =>
   items.map((item) => (!item.avatar && avatars.has(item.id) ? { ...item, avatar: avatars.get(item.id)! } : item))
-const stripSnapshot = (state: StoreData): StoreData => ({ ...state, accounts: stripAvatars(state.accounts), references: stripAvatars(state.references) })
-const countItems = (state: StoreData) => state.accounts.length + state.prompts.length + state.referenceCategories.length + state.references.length
-const shrank = (prev: StoreData, next: StoreData) =>
-  next.accounts.length < prev.accounts.length ||
-  next.prompts.length < prev.prompts.length ||
-  next.referenceCategories.length < prev.referenceCategories.length ||
-  next.references.length < prev.references.length
+// A linha "main" guarda so contas e prompts. Categorias e perfis de referencia ficam em linhas proprias (lib/reference-rows.ts).
+const stripSnapshot = (state: StoreData) => ({ accounts: stripAvatars(state.accounts), prompts: state.prompts })
+const countItems = (state: StoreData) => state.accounts.length + state.prompts.length
+const shrank = (prev: StoreData, next: StoreData) => next.accounts.length < prev.accounts.length || next.prompts.length < prev.prompts.length
 
 async function fetchMain(): Promise<{ state: StoreData | null; rev: number | null }> {
   const { data, error } = await supabase.from(APP_STATE_TABLE).select("data").eq("id", APP_STATE_ID).maybeSingle()
@@ -205,13 +203,14 @@ async function resolveConflict(local: StoreData, sync: SyncState): Promise<Store
   return {
     accounts: mergeList(base.accounts, local.accounts, remoteFull.accounts),
     prompts: mergeList(base.prompts, local.prompts, remoteFull.prompts),
-    referenceCategories: mergeList(base.referenceCategories, local.referenceCategories, remoteFull.referenceCategories),
-    references: mergeList(base.references, local.references, remoteFull.references),
+    referenceCategories: local.referenceCategories,
+    references: local.references,
   }
 }
 
-async function persistState(snapshot: StoreData, saved: Map<string, string>, sync: SyncState) {
-  // A linha principal (lista de perfis, contas, categorias) vai primeiro: exclusoes e edicoes nao dependem das fotos.
+async function persistState(snapshot: StoreData, saved: Map<string, string>, sync: SyncState, refSync: ReferenceSync) {
+  // Referencias primeiro (so as linhas alteradas): a linha "main" so deixa de guardar a copia antiga depois que elas foram gravadas.
+  await saveReferenceRows(supabase, { references: snapshot.references, categories: snapshot.referenceCategories }, refSync)
   await writeMain(snapshot, sync)
 
   const current = new Map<string, string>()
@@ -263,33 +262,42 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const pendingStateRef = useRef<StoreData | null>(null)
   const savedAvatarsRef = useRef<Map<string, string>>(new Map())
   const syncRef = useRef<SyncState>({ exists: false, rev: null, base: null })
+  const refSyncRef = useRef<ReferenceSync>(createReferenceSync())
 
   useEffect(() => {
     let active = true
     ;(async () => {
       // Nunca libera a tela (e portanto nunca permite salvar) com uma lista vazia por falha de rede: tenta de novo ate carregar.
       let main: Awaited<ReturnType<typeof fetchMain>> | null = null
-      for (let attempt = 0; active && !main; attempt++) {
+      let rows: Awaited<ReturnType<typeof loadReferenceRows>> | null = null
+      for (let attempt = 0; active && !(main && rows); attempt++) {
         try {
-          main = await fetchMain()
+          ;[main, rows] = await Promise.all([fetchMain(), loadReferenceRows(supabase)])
         } catch (error) {
           console.log("[v0] erro ao carregar biblioteca, tentando de novo:", error)
           await new Promise((resolve) => setTimeout(resolve, Math.min(2000 * (attempt + 1), 10000)))
         }
       }
-      if (!active || !main) return
+      if (!active || !main || !rows) return
 
       const loaded = main.state
       syncRef.current = { exists: loaded !== null, rev: main.rev, base: loaded }
+      refSyncRef.current = rows.sync
+
+      // Itens que so existem na linha antiga "main" sao migrados para linhas proprias no proximo salvamento.
+      const legacyCategories = loaded?.referenceCategories ?? []
+      const legacyReferences = loaded?.references ?? []
+      if (legacyCategories.length > 0 || legacyReferences.length > 0) dirtyRef.current = true
+      // Dados antigos com foto dentro da linha "main": marca para migrar no proximo salvamento.
+      if (loaded && [...loaded.accounts, ...legacyReferences].some((item) => item.avatar)) dirtyRef.current = true
+
       if (loaded) {
-        // Dados antigos com foto dentro da linha "main": marca para migrar no proximo salvamento.
-        if ([...loaded.accounts, ...loaded.references].some((item) => item.avatar)) dirtyRef.current = true
         setAccounts(loaded.accounts)
         setPrompts(loaded.prompts)
-        setReferenceCategories(loaded.referenceCategories)
-        setReferences(loaded.references)
         void ensureDailyBackup(loaded)
       }
+      setReferenceCategories(withLegacyItems(rows.categories, legacyCategories, rows.deleted))
+      setReferences(withLegacyItems(rows.references, legacyReferences, rows.deleted))
       setHydrated(true)
 
       try {
@@ -323,7 +331,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         while (pendingStateRef.current) {
           const snapshot = pendingStateRef.current
           try {
-            await persistState(snapshot, savedAvatarsRef.current, syncRef.current)
+            await persistState(snapshot, savedAvatarsRef.current, syncRef.current, refSyncRef.current)
           } catch (error) {
             if (!(error instanceof ConflictError) || ++conflicts > MAX_CONFLICT_RETRIES) throw error
             console.log("[v0] outro dispositivo salvou antes; mesclando alteracoes")
@@ -399,7 +407,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setReferences((items) => items.filter((item) => item.categoryId !== id))
   }, [])
   const addReferences = useCallback((categoryId: string, items: Array<Pick<Reference, "url" | "platform" | "handle">>) => {
-    const created: Reference[] = items.map((item) => ({ ...item, id: uid(), categoryId, avatar: "", createdAt: now() }))
+    // Datas decrescentes por posicao: ao recarregar (ordenado por data) a lista colada continua na mesma ordem.
+    const stamp = Date.now()
+    const created: Reference[] = items.map((item, index) => ({ ...item, id: uid(), categoryId, avatar: "", createdAt: new Date(stamp - index).toISOString() }))
     if (created.length === 0) return created
     markDirty()
     setReferences((current) => [...created, ...current])
